@@ -32,7 +32,8 @@ DIALS = [
     ('stock_link_indicator', 'stock_link', 'WAIT', 'lamp'),
     ('package_logistics_meter', 'packager', 'BOX/S', 'track'),
     ('railway_cargo_meter', 'portable_storage_interface', 'OPS/S', 'track'),
-    ('machine_uptime_meter', 'precision_mechanism', 'DUTY %', 'rotor')
+    ('machine_uptime_meter', 'precision_mechanism', 'DUTY %', 'rotor'),
+    ('pump_flow_meter', 'smart_fluid_pipe', 'FLOW/S', 'pipe')
 ]
 ORIENTATIONS = {'north': (0, 0), 'east': (0, 90), 'south': (0, 180),
                 'west': (0, 270), 'down': (90, 0), 'up': (270, 0)}
@@ -163,7 +164,7 @@ def structure(name, source):
     contents = vector('size', [5,3,5]) + array(10, 'palette', palette)
     contents += array(10, 'blocks', base + [block((2,1,z), 1) for z in (1,2,3)] + [block((1,1,2), 2)])
     contents += array(10, 'entities', []) + tag(3, 'DataVersion', num(3465))
-    template = ROOT / 'platforms/neoforge-1.21.1/src/main/resources/data' / MOD / 'structure/workbench.nbt'
+    template = ROOT / 'shared/src/gameTest/resources/data' / MOD / 'structure/workbench.nbt'
     template.parent.mkdir(parents=True, exist_ok=True)
     empty = vector('size', [5,4,5]) + array(10,'palette', [palette[0]]) + array(10,'blocks',base)
     empty += array(10,'entities',[]) + tag(3,'DataVersion',num(3955))

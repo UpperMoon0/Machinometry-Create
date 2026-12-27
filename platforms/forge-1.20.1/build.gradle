@@ -26,3 +26,25 @@ jar {
     manifest.attributes('MixinConfigs': 'machinometry_create.mixins.json')
     finalizedBy 'reobfJar'
 }
+
+tasks.withType(PublishToMavenLocal).configureEach { dependsOn 'reobfJar' }
+tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'reobfJar' }
+minecraft.runs.configureEach { arg '--mixin.config=machinometry_create.mixins.json' }
+minecraft.runs {
+    gameTestServer { property 'forge.enabledGameTestNamespaces', 'machinometry_create' }
+}
+
+// These tests only differ in the fluid API package and resource ID constructor.
+def forgeTests = tasks.register('generateForgeGameTests', Sync) {
+    from '../../shared/src/gameTest/java'
+    include '**/KineticGameTests.java'
+    into layout.buildDirectory.dir('generated/sources/gameTests')
+    filter { line -> line.replace('net.neoforged.neoforge.', 'net.minecraftforge.')
+                         .replace('ResourceLocation.fromNamespaceAndPath(', 'new ResourceLocation(') }
+}
+sourceSets.main.java.srcDir(forgeTests)
+def templates = tasks.register('stageGameTestTemplates', Copy) {
+    from 'src/gameTest/templates'
+    into 'run/gameteststructures'
+}
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn templates }

@@ -17,7 +17,7 @@ def load(path):
 def verify():
     gauge = next((ROOT / 'shared/src/main/java').rglob('Gauge.java'))
     names = {constant.lower() for constant in re.findall(r'^    ([A-Z_]+)\(', gauge.read_text(), re.MULTILINE)}
-    assert len(names) == 21
+    assert len(names) == 22
     assert {p.stem for p in (ART / 'blockstates').glob('*.json')} == names
     translations = load(ART / 'lang/en_us.json')
     expected = {f'facing={face},powered={power}'

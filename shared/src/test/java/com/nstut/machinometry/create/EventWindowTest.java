@@ -20,12 +20,12 @@ final class EventWindowTest {
     @Test void completeTicksCanBeReadByManyMetersWithoutDraining() {
         var bucket = new EventWindow(0);
         for (int tick = 1; tick <= 100; tick++) {
-            bucket.add(tick, Integer.MAX_VALUE);
-            bucket.add(tick, Integer.MAX_VALUE);
+            bucket.add(tick, Long.MAX_VALUE);
+            bucket.add(tick, Long.MAX_VALUE);
             bucket.add(tick, -1);
             bucket.add(tick, 0);
             var count = bucket.read(tick);
-            if (tick > 20) assertEquals(BigInteger.valueOf(40L * Integer.MAX_VALUE), count);
+            if (tick > 20) assertEquals(BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.valueOf(40L)), count);
             assertEquals(count, bucket.read(tick));
         }
     }

@@ -47,7 +47,7 @@ public final class FactoryGameTest {
                 Arrays.sort(times);
                 var runtime = Runtime.getRuntime();
                 LogUtils.getLogger().info("Create factory probes={} mean_ns={} p95_ns={} heap_used_bytes={}",
-                        count, level.getServer().getAverageTickTimeNanos(), times[94],
+                        count, Arrays.stream(times).average().orElseThrow(), times[94],
                         runtime.totalMemory() - runtime.freeMemory());
                 for (int n = 0; n < count; n++) {
                     var position = start.offset(1 + n % 25, 1, n / 25);

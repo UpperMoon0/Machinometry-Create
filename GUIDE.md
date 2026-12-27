@@ -41,6 +41,7 @@ Rates use complete server ticks and begin after a warm-up. Two dials on the same
 | Boiler Level Gauge | Boiler tank | Lowest of supply, water and size levels. A passive boiler can show one bar with reduced efficiency. |
 | Engine Efficiency Meter | Boiler tank with engines or an engine’s powered shaft | Create’s per-engine efficiency percentage, including the passive penalty and sharing between engines. |
 | Pump Pressure Gauge | Mechanical Pump | Create pressure at the pump before branch splitting, equal to absolute speed. A blocked pipe can have pressure without any flow. |
+| Pump Flow Meter | Mechanical Pump at a source endpoint | Accepted deliveries per 20 ticks across all destinations of the pump’s own source network. Mount the pump directly on the supplying tank. Intermediate pumps, missing flows and disconnected intakes show no reading. |
 
 Forge and NeoForge display millibuckets. Fabric uses droplets, with 81 droplets per millibucket. Create simulates boiler levels rather than a physical temperature. For verified fluid transfers, put a Machinometry Fluid Flow Meter in the fluid route.
 

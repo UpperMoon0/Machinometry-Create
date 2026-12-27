@@ -3,6 +3,11 @@ package com.nstut.machinometry.create;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.kinetics.belt.BeltBlock;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltPart;
+import com.simibubi.create.content.kinetics.belt.BeltSlope;
+import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.minecraft.world.item.ItemStack;
@@ -112,6 +117,68 @@ public final class KineticGameTests {
         helper.runAfterDelay(65, () -> {
             var meter = Gauge.PACKAGE_LOGISTICS_METER.sample(level, packager);
             helper.assertTrue(meter.available() && meter.value().signum() == 0, "Old transfer did not expire");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 130)
+    public static void pumpDelivery(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos.west(), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos.east(), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(pos.south(), AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        level.setBlockAndUpdate(pos.south().west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        var pump = (KineticBlockEntity) level.getBlockEntity(pos);
+        var input = (FluidTankBlockEntity) level.getBlockEntity(pos.west());
+        var output = (FluidTankBlockEntity) level.getBlockEntity(pos.east());
+        helper.runAfterDelay(10, () -> input.getTankInventory().fill(
+                new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE));
+        helper.runAfterDelay(50, () -> Gauge.PUMP_FLOW_METER.sample(level, pump));
+        helper.runAfterDelay(75, () -> {
+            Gauge.PUMP_FLOW_METER.sample(level, pump);
+            int before = output.getTankInventory().getFluidAmount();
+            helper.runAfterDelay(20, () -> {
+                int delivered = output.getTankInventory().getFluidAmount() - before;
+                var rate = Gauge.PUMP_FLOW_METER.sample(level, pump);
+                helper.assertTrue(delivered > 0 && rate.available() && rate.value().intValueExact() == delivered,
+                        "Pump " + pump.getSpeed() + " RPM, delivered " + delivered + " mB, gauge " + rate);
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 100)
+    public static void beltCrossing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var belt = AllBlocks.BELT.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+                .setValue(BeltBlock.SLOPE, BeltSlope.HORIZONTAL);
+        level.setBlockAndUpdate(pos.west(), belt.setValue(BeltBlock.PART, BeltPart.START));
+        level.setBlockAndUpdate(pos, belt.setValue(BeltBlock.PART, BeltPart.MIDDLE));
+        level.setBlockAndUpdate(pos.east(), belt.setValue(BeltBlock.PART, BeltPart.END));
+        BeltBlock.initBelt(level, pos);
+        level.setBlockAndUpdate(pos.west().north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.SOUTH));
+        var segment = (BeltBlockEntity) level.getBlockEntity(pos);
+        helper.runAfterDelay(10, () -> Gauge.BELT_THROUGHPUT_METER.sample(level, segment));
+        helper.runAfterDelay(35, () -> {
+            var controller = segment.getControllerBE();
+            float speed = controller.getDirectionAwareBeltMovementSpeed();
+            helper.assertTrue(speed != 0, "Belt drive failed");
+            var stack = new TransportedItemStack(new ItemStack(Items.IRON_INGOT, 13));
+            stack.beltPosition = 1.5f - speed * 3;
+            controller.getInventory().addItem(stack);
+        });
+        helper.runAfterDelay(49, () -> {
+            var rate = Gauge.BELT_THROUGHPUT_METER.sample(level, segment);
+            helper.assertTrue(rate.available() && rate.value().intValueExact() == 13,
+                    "Expected one stack of thirteen across the midpoint, got " + rate);
             helper.succeed();
         });
     }

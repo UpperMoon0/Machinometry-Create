@@ -20,7 +20,7 @@ final class EventWindow {
         return tick < refreshed || tick - refreshed > 40;
     }
 
-    void add(long tick, int amount) {
+    void add(long tick, long amount) {
         if (tick <= start || amount <= 0 || expired(tick)) return;
         int slot = Math.floorMod(tick, counts.length);
         BigInteger previous = stamps[slot] == tick && counts[slot] != null ? counts[slot] : BigInteger.ZERO;

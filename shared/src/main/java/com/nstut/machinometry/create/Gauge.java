@@ -39,6 +39,7 @@ public enum Gauge {
     BELT_THROUGHPUT_METER("items/s", 64),
     PRESS_CYCLE_GAUGE("ticks", PressingBehaviour.CYCLE),
     MECHANICAL_PROCESSING_METER("cycles/s", 4),
+    PUMP_FLOW_METER(MachinometryCreate.VOLUME + "/s", 2000 * MachinometryCreate.UNITS),
     PUMP_PRESSURE_GAUGE("pressure", 256),
     FLUID_TANK_GAUGE(MachinometryCreate.VOLUME, 8000 * MachinometryCreate.UNITS),
     BOILER_WATER_GAUGE(MachinometryCreate.VOLUME + "/t", 180 * MachinometryCreate.UNITS),
@@ -98,6 +99,8 @@ public enum Gauge {
                 var cycle = press.getPressingBehaviour();
                 yield Reading.of(cycle.running ? Math.min(cycle.runningTicks, PressingBehaviour.CYCLE) : 0);
             }
+            case PUMP_FLOW_METER -> target instanceof PumpBlockEntity pump
+                    ? PumpDelivery.rate(level, pump) : unavailable();
             case PUMP_PRESSURE_GAUGE -> target instanceof PumpBlockEntity pump
                     ? Reading.of(Math.abs(pump.getSpeed())) : unavailable();
             case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->

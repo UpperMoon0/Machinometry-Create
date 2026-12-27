@@ -15,10 +15,13 @@ Fit a Speedometer or Stressometer between two glass panes in the crafting grid. 
 | Stress Load Gauge | Stressometer | Demand and total generation in SU | Stressometer | Redstone |
 | Stress Capacity Gauge | Stressometer | Unused capacity, floored at zero | Stressometer | Gold ingot |
 | Overstress Indicator | Stressometer | Whether demand exceeds generation | Stressometer | Redstone torch |
+| Belt Throughput Meter | Powered Legacy Belt | Observed items crossing the middle per 20 ticks | Speedometer | Legacy Belt |
 | Press Cycle Gauge | Mechanical press | Progress on the native 1,280-step scale | Speedometer | Piston |
 | Mechanical Processing Meter | Mechanical press | Completed strokes per 20 ticks | Speedometer | Hopper |
 
 The three network dials require a **Stressometer** in the shaft line. A Speedometer discards network stress updates. If a generator has stopped or nearby chunks are unloaded the output reading can be unavailable. The stroke counter requires 20 consecutive observed transitions. It measures the return to zero after a full stroke, regardless of item count. This release has no Ponder system.
+
+The belt meter follows dropped item stacks on a single segment. It counts movement in either direction once a stack reaches the center line. It needs 20 uninterrupted server ticks. It omits crossings if the same entity was not on that segment in the preceding tick or its stack size changed during the crossing. For best results, use a straight section away from presses and pickup points. It measures passage, not delivery into an inventory.
 
 ## Verification
 

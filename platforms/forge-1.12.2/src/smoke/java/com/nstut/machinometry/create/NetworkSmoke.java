@@ -2,6 +2,9 @@ package com.nstut.machinometry.create;
 
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import net.minecraft.block.Block;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
@@ -33,19 +36,32 @@ public final class NetworkSmoke {
         WorldServer world = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(0);
         if (world == null || world.playerEntities.isEmpty()) return;
         if (logger == null) logger = world.getSpawnPoint().add(3, 4, 0);
+        BlockPos belt = logger.south(4);
         if (++age == 1) {
+            install(world, belt.north(), "create:creative_motor", 3);
+            install(world, belt, "create:belt_legacy", 2);
+            install(world, belt.south(), "machinometry_create:belt_throughput_meter", 3);
             install(world, logger.west(), "create:creative_motor", 5);
             install(world, logger, "create:network_inspector", 2);
             install(world, logger.east(), "create:press", 0);
             install(world, logger.north(), "machinometry_create:stress_load_gauge", 2);
             install(world, logger.east().north(), "machinometry_create:precision_tachometer", 2);
             install(world, logger.west().north(), "machinometry_create:generator_output_meter", 2);
+        } else if (age == 32) {
+            assertReading(world, belt.south(), 0);
+            EntityItem stack = new EntityItem(world, belt.getX() + .8, belt.getY() + .875,
+                    belt.getZ() + .5, new ItemStack(Items.IRON_INGOT, 7));
+            stack.motionX = stack.motionY = stack.motionZ = 0;
+            stack.setInfinitePickupDelay();
+            world.spawnEntity(stack);
         } else if (age == 45) {
+            assertReading(world, belt.south(), 7);
             assertReading(world, logger.north(), 16 * 64);
             assertReading(world, logger.east().north(), 64);
             assertReading(world, logger.west().north(), 32767 * 64);
             world.setBlockToAir(logger);
         } else if (age == 75) {
+            assertReading(world, belt.south(), 0);
             ProbeBlockEntity probe = (ProbeBlockEntity) world.getTileEntity(logger.north());
             if (probe.reading().available()) throw new AssertionError("Stale stressometer");
             System.out.println("MACHINOMETRY_CREATE_1122_PASS");

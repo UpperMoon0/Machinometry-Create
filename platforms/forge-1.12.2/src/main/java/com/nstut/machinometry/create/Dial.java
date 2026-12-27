@@ -1,6 +1,7 @@
 package com.nstut.machinometry.create;
 
 import com.melonstudios.createapi.kinetic.IKineticTileEntity;
+import com.melonstudios.createlegacy.tileentity.TileEntityBeltLegacy;
 import com.melonstudios.createlegacy.tileentity.TileEntityPress;
 import com.melonstudios.createlegacy.tileentity.TileEntityStressometer;
 import com.nstut.machinometry.api.Instrument;
@@ -24,11 +25,13 @@ enum Dial {
     STRESS_LOAD_GAUGE("SU", 16384),
     STRESS_CAPACITY_GAUGE("SU", 16384),
     OVERSTRESS_INDICATOR("", 1),
+    BELT_THROUGHPUT_METER("items/s", 64),
     PRESS_CYCLE_GAUGE("steps", 1280),
     MECHANICAL_PROCESSING_METER("cycles/s", 4);
 
     static final String MOD = "machinometry_create";
     private static final Map<TileEntity, DutyCycle> uptime = new WeakHashMap<>();
+    private static final Map<TileEntity, LegacyBelt> belts = new WeakHashMap<>();
     private static final Map<TileEntity, PressWindow> presses = new WeakHashMap<>();
     private static final Reading[] percent = new Reading[201];
     static {
@@ -58,7 +61,7 @@ enum Dial {
     String path() { return name().toLowerCase(Locale.ROOT); }
 
     ProbeBlock create() {
-        int interval = this == MACHINE_UPTIME_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
+        int interval = this == MACHINE_UPTIME_METER || this == BELT_THROUGHPUT_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
         return new GoggleProbe(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);
     }
 
@@ -80,6 +83,9 @@ enum Dial {
                 return rpm == 0 ? unavailable() : Reading.of(Math.abs(rpm) * member.generatedSUMarkiplier());
             case KINETIC_LOAD_METER:
                 return Reading.of(Math.abs(member.speed()) * member.consumedStressMarkiplier());
+            case BELT_THROUGHPUT_METER:
+                if (!(tile instanceof TileEntityBeltLegacy)) return unavailable();
+                return belts.computeIfAbsent(tile, k -> new LegacyBelt()).sample(world, (TileEntityBeltLegacy) tile);
             case PRESS_CYCLE_GAUGE:
                 return tile instanceof TileEntityPress ? Reading.of(((TileEntityPress) tile).getProgress()) : unavailable();
             case MECHANICAL_PROCESSING_METER:

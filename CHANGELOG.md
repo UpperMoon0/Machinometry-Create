@@ -5,5 +5,5 @@
 - Added physical kinetic, processing, steam and logistics instrumentation.
 - Added Engineer’s Goggles readings and introductory Ponder scenes for the Precision Tachometer and Stress Load Gauge.
 - Added a fourteen-instrument edition for Create 0.3.2g on Forge 1.16.5, with native goggles readings and two Ponder scenes.
-- Added nine instruments for the unofficial Create Legacy 0.2.0a backport on Forge 1.12.2.
+- Added ten instruments including a belt crossing meter for the unofficial Create Legacy 0.2.0a backport on Forge 1.12.2.
 - Added survival recipes, alarm indicators and six-direction mounting.

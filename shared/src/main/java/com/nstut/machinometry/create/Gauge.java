@@ -21,6 +21,8 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity;
 import com.simibubi.create.content.kinetics.press.PressingBehaviour;
+import com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlockEntity;
+import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -106,8 +108,14 @@ public enum Gauge {
             case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->
                     target instanceof FactoryPanelBlockEntity panel ? factory(panel) : unavailable();
             case ENGINE_EFFICIENCY_METER -> {
-                if (target instanceof com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlockEntity shaft)
-                    yield shaft.enginePos == null ? unavailable() : Reading.of(shaft.engineEfficiency * 100f);
+                if (target instanceof PoweredShaftBlockEntity shaft) {
+                    if (shaft.enginePos == null) yield unavailable();
+                    // Create stores the shaft-minus-engine offset, not an absolute position.
+                    var engine = shaft.getBlockPos().subtract(shaft.enginePos);
+                    if (!level.hasChunkAt(engine) || !(level.getBlockEntity(engine) instanceof SteamEngineBlockEntity source)
+                            || source.isRemoved()) yield unavailable();
+                    yield Reading.of(shaft.engineEfficiency * 100f);
+                }
                 yield target instanceof FluidTankBlockEntity tank ? tank(level, tank) : unavailable();
             }
             case FLUID_TANK_GAUGE, BOILER_HEAT_GAUGE, BOILER_WATER_GAUGE, BOILER_LEVEL_GAUGE -> target instanceof FluidTankBlockEntity tank

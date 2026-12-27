@@ -4,6 +4,10 @@ Fit a dial to a shaft, watch a boiler’s water supply, or count items crossing 
 
 [Machinometry](https://github.com/UpperMoon0/Machinometry) · [Measurement guide](GUIDE.md) · [Version information](COMPATIBILITY.md) · [Changelog](CHANGELOG.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
+![Six working gauges for shaft speed, ME cell occupancy, bytes, crafting CPUs, chemical volume and storage network activity](docs/workshop.png)
+
+*Create, Applied Energistics 2, Mekanism and Refined Storage instruments running together on NeoForge 1.21.1.*
+
 ## Installation
 
 This add-on requires Machinometry and Create on both the server and every client. Choose all three files for the same loader and Minecraft version. Fabric also requires Fabric API and the Fabric port of Create. Keep Create’s bundled dependencies installed. No other Machinometry add-on is required.

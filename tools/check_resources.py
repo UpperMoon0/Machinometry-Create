@@ -54,6 +54,28 @@ def verify():
             assert f'{MOD}.ponder.{scene.stem}.{key}' in translations
     for platform in (ROOT / 'platforms').glob('*-1.*'):
         resources = platform / 'src/main/resources'
+        if platform.name in ('forge-1.12.2', 'forge-1.16.5'):
+            old = platform.name == 'forge-1.12.2'
+            enum = next((platform / 'src/main/java').rglob('Dial.java' if old else 'Gauge.java'))
+            dials = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
+            assert len(dials) == (9 if old else 14) and dials <= names
+            data = resources / ('assets' if old else 'data') / MOD
+            assert {f.stem for f in (data / 'recipes').glob('*.json')} == dials
+            keys = set()
+            for dial in dials:
+                recipe = load(data / f'recipes/{dial}.json')
+                assert recipe['result']['item'] == f'{MOD}:{dial}'
+                keys.add(json.dumps(recipe['key'], sort_keys=True))
+                if old:
+                    variants = load(data / f'blockstates/{dial}.json')['variants']
+                    assert set(variants) == {state.split(',')[0] for state in expected}
+                    assert all(value['model'] == f'{MOD}:{dial}' for value in variants.values())
+                else:
+                    loot = load(data / f'loot_tables/blocks/{dial}.json')
+                    assert loot['pools'][0]['entries'][0]['name'] == f'{MOD}:{dial}'
+            assert len(keys) == len(dials)
+            print(f'{platform.name} validated {len(dials)} legacy instruments')
+            continue
         modern = platform.name.startswith('neo')
         if platform.name.startswith('fabric'):
             mods = load(resources / 'fabric.mod.json')['depends']

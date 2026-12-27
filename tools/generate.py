@@ -168,6 +168,10 @@ def structure(name, source):
     empty = vector('size', [5,4,5]) + array(10,'palette', [palette[0]]) + array(10,'blocks',base)
     empty += array(10,'entities',[]) + tag(3,'DataVersion',num(3955))
     template.write_bytes(gzip.compress(tag(10, '', empty + b'\0'), mtime=0))
+    farm = vector('size', [28,4,42]) + array(10, 'palette', [palette[0]])
+    farm += array(10, 'blocks', [block((0, 0, 0), 0)])
+    farm += array(10, 'entities', []) + tag(3, 'DataVersion', num(3955))
+    template.with_name('factory.nbt').write_bytes(gzip.compress(tag(10, '', farm + b'\0'), mtime=0))
     (ART / 'ponder').mkdir(exist_ok=True)
     (ART / f'ponder/{name}.nbt').write_bytes(gzip.compress(tag(10, '', contents + b'\0'), mtime=0))
 

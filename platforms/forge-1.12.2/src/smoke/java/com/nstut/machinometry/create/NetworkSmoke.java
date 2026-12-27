@@ -1,0 +1,55 @@
+package com.nstut.machinometry.create;
+
+import com.nstut.machinometry.api.ProbeBlockEntity;
+import net.minecraft.block.Block;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+@Mod.EventBusSubscriber(modid = Dial.MOD)
+public final class NetworkSmoke {
+    private static int age;
+    private static BlockPos logger;
+    static volatile boolean passed;
+
+    private static void install(WorldServer world, BlockPos pos, String id, int meta) {
+        Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id));
+        world.setBlockState(pos, block.getStateFromMeta(meta));
+    }
+
+    private static void assertReading(WorldServer world, BlockPos pos, int expected) {
+        ProbeBlockEntity gauge = (ProbeBlockEntity) world.getTileEntity(pos);
+        if (!gauge.reading().available() || Math.abs(gauge.reading().value().intValueExact()) != expected)
+            throw new AssertionError(pos + " expected " + expected + " got " + gauge.display().getUnformattedText());
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || passed || !Boolean.getBoolean("machinometry_create.smoke")) return;
+        WorldServer world = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(0);
+        if (world == null || world.playerEntities.isEmpty()) return;
+        if (logger == null) logger = world.getSpawnPoint().add(3, 4, 0);
+        if (++age == 1) {
+            install(world, logger.west(), "create:creative_motor", 5);
+            install(world, logger, "create:network_inspector", 2);
+            install(world, logger.east(), "create:press", 0);
+            install(world, logger.north(), "machinometry_create:stress_load_gauge", 2);
+            install(world, logger.east().north(), "machinometry_create:precision_tachometer", 2);
+            install(world, logger.west().north(), "machinometry_create:generator_output_meter", 2);
+        } else if (age == 45) {
+            assertReading(world, logger.north(), 16 * 64);
+            assertReading(world, logger.east().north(), 64);
+            assertReading(world, logger.west().north(), 32767 * 64);
+            world.setBlockToAir(logger);
+        } else if (age == 75) {
+            ProbeBlockEntity probe = (ProbeBlockEntity) world.getTileEntity(logger.north());
+            if (probe.reading().available()) throw new AssertionError("Stale stressometer");
+            System.out.println("MACHINOMETRY_CREATE_1122_PASS");
+            passed = true;
+        }
+    }
+}

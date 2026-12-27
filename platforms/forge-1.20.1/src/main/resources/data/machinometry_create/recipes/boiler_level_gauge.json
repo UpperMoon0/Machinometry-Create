@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" B ","GCG"," E "],"key":{"B":{"item":"create:brass_sheet"},"G":{"item":"minecraft:glass_pane"},"C":{"item":"create:copper_sheet"},"E":{"item":"create:electron_tube"}},"result":{"item":"machinometry_create:boiler_level_gauge","count":1}}

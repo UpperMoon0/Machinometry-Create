@@ -1,0 +1,157 @@
+package com.nstut.machinometry.create;
+
+import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.Map;
+
+import com.nstut.machinometry.api.Instrument;
+import com.nstut.machinometry.api.ProbeBlock;
+import com.nstut.machinometry.api.Reading;
+import com.nstut.machinometry.create.mixin.KineticSnapshot;
+import com.nstut.machinometry.create.mixin.NetworkIndex;
+import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
+import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
+import com.simibubi.create.content.fluids.tank.BoilerData;
+import com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.content.kinetics.KineticNetwork;
+import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity;
+import com.simibubi.create.content.kinetics.press.PressingBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+import static com.nstut.machinometry.api.Reading.unavailable;
+
+public enum Gauge {
+    PRECISION_TACHOMETER("RPM", 256),
+    STRESS_LOAD_GAUGE("SU", 16384),
+    STRESS_CAPACITY_GAUGE("SU", 16384),
+    KINETIC_LOAD_METER("SU", 1024),
+    OVERSTRESS_INDICATOR("", 1),
+    GENERATOR_OUTPUT_METER("SU", 16384),
+    NETWORK_ACTIVITY_GAUGE("members", 64),
+    BELT_THROUGHPUT_METER("items/s", 64),
+    PRESS_CYCLE_GAUGE("ticks", PressingBehaviour.CYCLE),
+    MECHANICAL_PROCESSING_METER("cycles/s", 4),
+    PUMP_PRESSURE_GAUGE("pressure", 256),
+    FLUID_TANK_GAUGE(MachinometryCreate.VOLUME, 8000 * MachinometryCreate.UNITS),
+    BOILER_WATER_GAUGE(MachinometryCreate.VOLUME + "/t", 180 * MachinometryCreate.UNITS),
+    BOILER_HEAT_GAUGE("heat", 18),
+    BOILER_LEVEL_GAUGE("levels", 18),
+    ENGINE_EFFICIENCY_METER("%", 100),
+    FACTORY_STATUS_GAUGE("satisfied", 4),
+    STOCK_LINK_INDICATOR("waiting", 4),
+    PACKAGE_LOGISTICS_METER("boxes/s", 4),
+    RAILWAY_CARGO_METER("ops/s", 20);
+
+    static final String ID = "machinometry_create";
+    final String path = name().toLowerCase(Locale.ROOT);
+    final Instrument instrument;
+
+    Gauge(String unit, int scale) {
+        instrument = new Instrument(ID + ":" + path, unit, BigDecimal.valueOf(scale));
+    }
+
+    ProbeBlock block() {
+        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)));
+    }
+
+    Reading sample(ServerLevel level, BlockEntity target) {
+        if (target == null || target.isRemoved()) return unavailable();
+        return switch (this) {
+            case BELT_THROUGHPUT_METER -> {
+                if (!(target instanceof BeltBlockEntity belt) || !level.hasChunkAt(belt.getController()))
+                    yield unavailable();
+                var controller = belt.getControllerBE();
+                yield controller != null && !controller.isRemoved() && controller.isController()
+                        && belt.index >= 0 && belt.index < controller.beltLength
+                        ? Observations.rate(controller, belt.index) : unavailable();
+            }
+            case PACKAGE_LOGISTICS_METER -> target.getClass() == PackagerBlockEntity.class
+                    ? Observations.rate(target, 0) : unavailable();
+            case RAILWAY_CARGO_METER -> target instanceof PortableItemInterfaceBlockEntity
+                    ? Observations.rate(target, 0) : unavailable();
+            case MECHANICAL_PROCESSING_METER -> target instanceof MechanicalPressBlockEntity
+                    ? Observations.rate(target, 0) : unavailable();
+            case PRESS_CYCLE_GAUGE -> {
+                if (!(target instanceof MechanicalPressBlockEntity press)) yield unavailable();
+                var cycle = press.getPressingBehaviour();
+                yield Reading.of(cycle.running ? Math.min(cycle.runningTicks, PressingBehaviour.CYCLE) : 0);
+            }
+            case PUMP_PRESSURE_GAUGE -> target instanceof PumpBlockEntity pump
+                    ? Reading.of(Math.abs(pump.getSpeed())) : unavailable();
+            case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->
+                    target instanceof FactoryPanelBlockEntity panel ? factory(panel) : unavailable();
+            case FLUID_TANK_GAUGE, BOILER_HEAT_GAUGE, BOILER_WATER_GAUGE, BOILER_LEVEL_GAUGE,
+                    ENGINE_EFFICIENCY_METER -> target instanceof FluidTankBlockEntity tank
+                    ? tank(level, tank) : unavailable();
+            default -> target instanceof KineticBlockEntity member ? kinetics(member) : unavailable();
+        };
+    }
+
+    private Reading kinetics(KineticBlockEntity member) {
+        if (this == PRECISION_TACHOMETER) return Reading.of(member.getSpeed());
+        if (!member.hasNetwork() || member.networkDirty) return unavailable();
+        Map<Long, KineticNetwork> space = NetworkIndex.machinometry$networks().get(member.getLevel());
+        KineticNetwork network = space == null ? null : space.get(member.network);
+        if (network == null || !network.members.containsKey(member)) return unavailable();
+        if (this == NETWORK_ACTIVITY_GAUGE) return Reading.of(member.getSpeed() == 0 ? 0 : network.members.size());
+        if (!IRotate.StressImpact.isEnabled()) return unavailable();
+        KineticSnapshot state = (KineticSnapshot) member;
+        return switch (this) {
+            case STRESS_LOAD_GAUGE -> Reading.of(state.machinometry$stress(), state.machinometry$capacity());
+            case STRESS_CAPACITY_GAUGE -> Reading.of(Math.max(0, state.machinometry$capacity()
+                    - state.machinometry$stress()), state.machinometry$capacity());
+            case KINETIC_LOAD_METER -> Reading.of(network.getActualStressOf(member));
+            case OVERSTRESS_INDICATOR -> Reading.of(member.isOverStressed() ? 1 : 0);
+            case GENERATOR_OUTPUT_METER -> network.sources.containsKey(member)
+                    ? Reading.of(network.getActualCapacityOf(member)) : unavailable();
+            default -> unavailable();
+        };
+    }
+
+    private Reading tank(ServerLevel level, FluidTankBlockEntity part) {
+        if (!level.hasChunkAt(part.getController())) return unavailable();
+        var controller = part.getControllerBE();
+        if (controller == null || controller.isRemoved() || !controller.isController()
+                || controller instanceof CreativeFluidTankBlockEntity) return unavailable();
+        BoilerData boiler = controller.boiler;
+        if (this == FLUID_TANK_GAUGE) {
+            var storage = controller.getTankInventory();
+            return boiler.isActive() || storage.getCapacity() <= 0 ? unavailable()
+                    : Reading.of(storage.getFluidAmount(), storage.getCapacity());
+        }
+        if (!boiler.isActive()) return unavailable();
+        int size = controller.getTotalTankSize();
+        int sizeLimit = boiler.getMaxHeatLevelForBoilerSize(size);
+        int waterLimit = boiler.getMaxHeatLevelForWaterSupply();
+        int heat = boiler.passiveHeat ? 1 : boiler.activeHeat;
+        int actual = Math.min(heat, Math.min(sizeLimit, waterLimit));
+        return switch (this) {
+            case BOILER_HEAT_GAUGE -> Reading.of(heat);
+            case BOILER_WATER_GAUGE -> Reading.of(boiler.waterSupply);
+            case BOILER_LEVEL_GAUGE -> Reading.of(actual);
+            case ENGINE_EFFICIENCY_METER -> boiler.attachedEngines > 0
+                    ? Reading.of(boiler.getEngineEfficiency(size) * 100f) : unavailable();
+            default -> unavailable();
+        };
+    }
+
+    private Reading factory(FactoryPanelBlockEntity board) {
+        int active = 0, satisfied = 0, waiting = 0;
+        for (var panel : board.panels.values()) {
+            if (!panel.isActive()) continue;
+            active++;
+            if (panel.waitingForNetwork) waiting++;
+            if (panel.satisfied) satisfied++;
+        }
+        if (active == 0) return unavailable();
+        if (this == STOCK_LINK_INDICATOR) return Reading.of(waiting, active);
+        return waiting > 0 ? unavailable() : Reading.of(satisfied, active);
+    }
+}

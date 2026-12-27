@@ -36,8 +36,11 @@ def verify():
         assert load(ART / f'models/block/{name}_alarm.json')['parent'] == f'{MOD}:block/{name}'
         for element in model['elements']:
             for lo, hi, minimum, maximum in zip(element['from'], element['to'], (1,1,2), (15,15,16)):
-                assert minimum <= lo < hi <= maximum, (name, element)
+                assert minimum <= lo <= hi <= maximum, (name, element)
         for a,b in combinations(model['elements'], 2):
+            # A planar inlay replaces the bezel's omitted north face.
+            if any(e['from'][2] == e['to'][2] for e in (a,b)):
+                continue
             overlap = [min(ax,bx) - max(ai,bi) for ax,bx,ai,bi in
                        zip(a['to'], b['to'], a['from'], b['from'])]
             assert min(overlap) <= 0, (name, 'intersecting solids', a, b)

@@ -55,3 +55,6 @@ publishing {
 tasks.withType(Jar).configureEach {
     exclude '**/FactoryGameTest.*', '**/KineticGameTests.*', 'data/machinometry_create/structure/**'
 }
+
+jar { from('../../LICENSE') }
+sourcesJar { from('../../LICENSE') }

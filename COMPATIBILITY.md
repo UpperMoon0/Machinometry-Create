@@ -1,6 +1,6 @@
 # Version information
 
-No combination has completed client and server gameplay acceptance. These are build candidates, not verified releases.
+These are pre-release build candidates. Full gameplay acceptance remains open on every platform.
 
 | Minecraft | Loader | Java | Create release | Source and artifact evidence |
 | --- | --- | --- | --- | --- |
@@ -20,10 +20,24 @@ All candidates use Machinometry 0.1.0. The Create binaries were checked against 
 
 ## Verification
 
-The platform builds use Gradle 8.14.3. Run `./gradlew -p platforms/neoforge-1.21.1 build runGameTestServer` with a published Machinometry candidate. Set `-PmachinometryRepository=<Maven URL>` and `-PmachinometryVersion=<version>` for a candidate outside Maven Local. The GameTest connects a creative motor, shaft, tachometer and mechanical press, reverses the motor and replaces the shaft. Further tests simulate and execute a partial tank fill, then package a barrel’s contents and retry while the output is occupied. A pump between two tanks compares accepted deliveries with destination growth at steady speed. A driven three-section belt checks one stack crossing a segment midpoint. The tests for the sampling window run on every target.
+Five required machine tests passed on Forge 1.20.1 and NeoForge 1.21.1 with the pinned Create releases. NeoForge additionally passed the factory test. Fabric 1.20.1 built a remapped JAR and passed the window tests and nested transfer transaction tests. These results cover the sampled mechanics with a local Machinometry 0.1.0 candidate. They do not validate every interaction, optional mod or model.
+
+The platform builds use Gradle 8.14.3. Run `./gradlew -p platforms/neoforge-1.21.1 build runGameTestServer` or `./gradlew -p platforms/forge-1.20.1 build runGameTestServer` with a published Machinometry candidate. Set `-PmachinometryRepository=<Maven URL>` and `-PmachinometryVersion=<version>` for a candidate outside Maven Local. The GameTest connects a creative motor, shaft, tachometer and mechanical press, reverses the motor and replaces the shaft. Further tests simulate and execute a partial tank fill, then package a barrel’s contents and retry while the output is occupied. A pump between two tanks compares accepted deliveries with destination growth at steady speed. A driven three-section belt checks one stack crossing a segment midpoint. The tests for the sampling window run on every target.
 
 The pump meter observes FluidNetwork destination fills only at an inbound source endpoint. Forge and NeoForge count the return value of executed fills. Fabric registers a success callback with the inserting transaction. A network change requires a new sampling window.
 
 The belt hooks observe ordinary motion and the separate processing HOLD assignment in BeltInventory. The PackagerBlockEntity queue insertion and direct output notification are mutually exclusive. The item interface calls onContentTransferred after a successful non-simulated operation on Forge and NeoForge, or on successful Fabric transaction completion. The kinetic adapter reads already published stress and capacity fields and does not invoke network recalculation. The unit tests cannot establish that mixins apply at runtime.
 
-The factory test runs in its own batch. It spins 1,000 shafts on 40 creative motors and adds 0, 10, 100, then 1,000 tachometers. Each phase reports Minecraft’s last 100 full server ticks and the process’s used Java heap, then checks every installed tachometer. The figures include the game, other mods and garbage collection. They do not estimate client frame time, retained memory per instrument or multiplayer traffic.
+The NeoForge factory test runs in its own batch. It spins 1,000 shafts on 40 creative motors and adds 0, 10, 100, then 1,000 tachometers. Each phase reports Minecraft’s last 100 full server ticks and the process’s used Java heap, then checks every installed tachometer. The figures include the game, other mods and garbage collection. They do not estimate client frame time, retained memory per instrument or multiplayer traffic.
+
+
+### Factory measurement
+
+In one run with 40 live kinetic networks, all 1,000 installed dials eventually reported the expected 16 RPM. The worker ran additional workloads during the test. These figures describe one observation under contention. The nonmonotonic tick times make them unsuitable for estimating marginal cost or establishing a regression threshold.
+
+| Tachometers | Mean tick (ms) | 95th percentile (ms) | Used process heap (bytes) |
+| ---: | ---: | ---: | ---: |
+| 0 | 4.53 | 22.03 | 545871088 |
+| 10 | 3.47 | 10.30 | 549453824 |
+| 100 | 19.00 | 24.27 | 553953912 |
+| 1,000 | 4.77 | 14.02 | 566226552 |

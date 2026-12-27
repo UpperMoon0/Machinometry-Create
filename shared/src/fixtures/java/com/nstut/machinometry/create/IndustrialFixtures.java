@@ -1,0 +1,170 @@
+package com.nstut.machinometry.create;
+
+import com.nstut.machinometry.api.ProbeBlock;
+import com.nstut.machinometry.api.ProbeBlockEntity;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
+import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
+import com.simibubi.create.content.contraptions.mounted.MountedContraption;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
+import com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+final class IndustrialFixtures {
+    static void portableCargo(GameTestHelper helper, Consumer<PortableItemInterfaceBlockEntity> transfer) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var barrel = pos.east();
+        level.setBlockAndUpdate(pos, AllBlocks.PORTABLE_STORAGE_INTERFACE.getDefaultState());
+        level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+        var port = (PortableItemInterfaceBlockEntity) level.getBlockEntity(pos);
+        helper.runAfterDelay(5, () -> Gauge.RAILWAY_CARGO_METER.sample(level, port));
+        helper.runAfterDelay(30, () -> {
+            var cart = new MountedContraption();
+            cart.getStorage().addBlock(level, level.getBlockState(barrel), barrel, BlockPos.ZERO,
+                    level.getBlockEntity(barrel));
+            OrientedContraptionEntity.create(level, cart, Direction.NORTH);
+            port.startTransferringTo(cart, 1);
+        });
+        helper.runAfterDelay(36, () -> {
+            helper.assertTrue(port.canTransfer(), "Cargo interface did not connect");
+            transfer.accept(port);
+        });
+        helper.runAfterDelay(40, () -> {
+            var reading = Gauge.RAILWAY_CARGO_METER.sample(level, port);
+            helper.assertTrue(reading.available() && reading.value().intValueExact() == 2,
+                    "Expected exactly one insertion and one extraction " + reading);
+        });
+        helper.runAfterDelay(65, () -> {
+            var reading = Gauge.RAILWAY_CARGO_METER.sample(level, port);
+            helper.assertTrue(reading.available() && reading.value().signum() == 0, "Old cargo operations remained");
+            helper.succeed();
+        });
+    }
+
+    static void boilerAndSteamEngine(GameTestHelper helper, BiConsumer<FluidTankBlockEntity, Boolean> feed) {
+        var level = helper.getLevel();
+        var base = helper.absolutePos(new BlockPos(0, 2, 1));
+        var engine = base.east(2);
+        var shaft = engine.east(2);
+        level.setBlockAndUpdate(base.below(), Blocks.CAMPFIRE.defaultBlockState());
+        for (int x = 0; x < 2; x++)
+            for (int z = 0; z < 2; z++)
+                level.setBlockAndUpdate(base.offset(x, 0, z), AllBlocks.FLUID_TANK.getDefaultState());
+        helper.runAfterDelay(15, () -> {
+            level.setBlockAndUpdate(shaft, AllBlocks.SHAFT.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+            level.setBlockAndUpdate(engine, AllBlocks.STEAM_ENGINE.getDefaultState()
+                    .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.WALL)
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+            level.setBlockAndUpdate(engine.north(), BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(
+                    Gauge.ID + ":" + Gauge.ENGINE_EFFICIENCY_METER.path)).defaultBlockState()
+                    .setValue(ProbeBlock.FACING, Direction.NORTH));
+        });
+        helper.runAfterDelay(30, () -> {
+            var tank = (FluidTankBlockEntity) level.getBlockEntity(base);
+            helper.assertTrue(tank.isController() && tank.getTotalTankSize() == 4 && tank.boiler.attachedEngines == 1,
+                    "Expected boiler with four tanks and one attached engine");
+            helper.assertTrue(!Gauge.FLUID_TANK_GAUGE.sample(level, tank).available(), "Boiler reported stored volume");
+            feed.accept(tank, false);
+        });
+        helper.runAfterDelay(45, () -> {
+            var tank = (FluidTankBlockEntity) level.getBlockEntity(base);
+            var water = Gauge.BOILER_WATER_GAUGE.sample(level, tank);
+            helper.assertTrue(water.available() && water.value().signum() == 0, "Dry boiler reported water");
+            feed.accept(tank, true);
+        });
+        helper.runAfterDelay(63, () -> {
+            var part = level.getBlockEntity(base.south());
+            var water = Gauge.BOILER_WATER_GAUGE.sample(level, part);
+            var heat = Gauge.BOILER_HEAT_GAUGE.sample(level, part);
+            var boiler = Gauge.BOILER_LEVEL_GAUGE.sample(level, part);
+            helper.assertTrue(water.available() && water.value().intValueExact() == 20 * MachinometryCreate.UNITS && heat.available()
+                    && heat.value().intValueExact() == 1 && boiler.available() && boiler.value().intValueExact() == 1,
+                    "Expected passive boiler and 20 mB/t peak, got " + heat + " " + water + " " + boiler);
+            var drive = (KineticBlockEntity) level.getBlockEntity(shaft);
+            helper.assertTrue(drive.getSpeed() != 0, "No steam-driven rotation");
+            var meter = (ProbeBlockEntity) level.getBlockEntity(engine.north());
+            helper.assertTrue(meter.reading().available() && meter.reading().value().doubleValue() == 12.5,
+                    "Engine probe missed passive efficiency " + meter.reading());
+            for (var target : new BlockEntity[]{part, drive}) {
+                var efficiency = Gauge.ENGINE_EFFICIENCY_METER.sample(level, target);
+                helper.assertTrue(efficiency.available() && efficiency.value().doubleValue() == 12.5,
+                        "Boiler and shaft disagree " + efficiency);
+            }
+            level.removeBlock(shaft, false);
+        });
+        helper.runAfterDelay(90, () -> {
+            var meter = (ProbeBlockEntity) level.getBlockEntity(engine.north());
+            helper.assertTrue(!meter.reading().available(), "Engine retained removed shaft");
+            level.removeBlock(engine, false);
+        });
+        helper.runAfterDelay(115, () -> {
+            var tank = level.getBlockEntity(base);
+            helper.assertTrue(!Gauge.BOILER_HEAT_GAUGE.sample(level, tank).available()
+                    && Gauge.FLUID_TANK_GAUGE.sample(level, tank).available(), "Stale boiler after engine removal");
+            helper.succeed();
+        });
+    }
+
+    static void factoryAndStockLink(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var packager = helper.absolutePos(new BlockPos(2, 1, 1));
+        var boardPos = packager.south(2);
+        level.setBlockAndUpdate(packager.west(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(packager, AllBlocks.PACKAGER.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(packager.above(), AllBlocks.STOCK_LINK.getDefaultState()
+                .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR));
+        level.setBlockAndUpdate(boardPos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(boardPos, AllBlocks.FACTORY_GAUGE.getDefaultState()
+                .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR));
+        var board = (FactoryPanelBlockEntity) level.getBlockEntity(boardPos);
+        var link = (PackagerLinkBlockEntity) level.getBlockEntity(packager.above());
+        var barrel = (BarrelBlockEntity) level.getBlockEntity(packager.west());
+        barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 7));
+        for (var slot : new PanelSlot[]{PanelSlot.TOP_LEFT, PanelSlot.TOP_RIGHT}) {
+            board.addPanel(slot, link.behaviour.freqId);
+            var panel = board.panels.get(slot);
+            panel.setFilter(new ItemStack(slot == PanelSlot.TOP_LEFT ? Items.IRON_INGOT : Items.GOLD_INGOT));
+            panel.count = 1;
+            panel.upTo = true;
+        }
+        helper.runAfterDelay(65, () -> {
+            var status = Gauge.FACTORY_STATUS_GAUGE.sample(level, board);
+            var links = Gauge.STOCK_LINK_INDICATOR.sample(level, board);
+            helper.assertTrue(status.available() && status.value().intValueExact() == 1
+                    && status.capacity().intValueExact() == 2, "Expected only iron demand satisfied " + status);
+            helper.assertTrue(links.available() && links.value().signum() == 0
+                    && links.capacity().intValueExact() == 2, "Waiting for loaded stock link " + links);
+            barrel.setItem(1, new ItemStack(Items.GOLD_INGOT, 4));
+        });
+        helper.runAfterDelay(145, () -> {
+            var status = Gauge.FACTORY_STATUS_GAUGE.sample(level, board);
+            helper.assertTrue(status.available() && status.value().intValueExact() == 2,
+                    "Factory missed new gold stock " + status);
+            board.removePanel(PanelSlot.TOP_LEFT);
+            board.removePanel(PanelSlot.TOP_RIGHT);
+            helper.assertTrue(!Gauge.FACTORY_STATUS_GAUGE.sample(level, board).available()
+                    && !Gauge.STOCK_LINK_INDICATOR.sample(level, board).available(), "Empty panel reported status");
+            helper.succeed();
+        });
+    }
+}

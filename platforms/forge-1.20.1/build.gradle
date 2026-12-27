@@ -43,7 +43,9 @@ def forgeTests = tasks.register('generateForgeGameTests', Sync) {
     from '../../shared/src/gameTest/java'
     include '**/KineticGameTests.java'
     into layout.buildDirectory.dir('generated/sources/gameTests')
-    filter { line -> line.replace('net.neoforged.neoforge.', 'net.minecraftforge.')
+    filter { line -> line.replace('helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, port.getBlockPos(), null)',
+                                  'port.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, null).orElse(null)')
+                         .replace('net.neoforged.neoforge.', 'net.minecraftforge.')
                          .replace('ResourceLocation.fromNamespaceAndPath(', 'new ResourceLocation(') }
 }
 sourceSets.main.java.srcDir(forgeTests)
@@ -52,3 +54,4 @@ def templates = tasks.register('stageGameTestTemplates', Copy) {
     into 'run/gameteststructures'
 }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn templates }
+sourceSets.main.java.srcDir '../../shared/src/fixtures/java'

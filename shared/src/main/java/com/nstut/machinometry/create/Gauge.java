@@ -22,6 +22,7 @@ import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity;
 import com.simibubi.create.content.kinetics.press.PressingBehaviour;
 import com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlockEntity;
+import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlock;
 import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
@@ -108,12 +109,20 @@ public enum Gauge {
             case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->
                     target instanceof FactoryPanelBlockEntity panel ? factory(panel) : unavailable();
             case ENGINE_EFFICIENCY_METER -> {
+                if (target instanceof SteamEngineBlockEntity source) {
+                    var pos = source.getBlockPos();
+                    var drive = SteamEngineBlock.getShaftPos(source.getBlockState(), pos);
+                    if (!level.hasChunkAt(drive) || !(level.getBlockEntity(drive) instanceof PoweredShaftBlockEntity shaft)
+                            || shaft.isRemoved() || !shaft.isPoweredBy(pos)) yield unavailable();
+                    yield Reading.of(shaft.engineEfficiency * 100f);
+                }
                 if (target instanceof PoweredShaftBlockEntity shaft) {
                     if (shaft.enginePos == null) yield unavailable();
                     // Create stores the shaft-minus-engine offset, not an absolute position.
                     var engine = shaft.getBlockPos().subtract(shaft.enginePos);
                     if (!level.hasChunkAt(engine) || !(level.getBlockEntity(engine) instanceof SteamEngineBlockEntity source)
-                            || source.isRemoved()) yield unavailable();
+                            || source.isRemoved() || !SteamEngineBlock.getShaftPos(source.getBlockState(), engine)
+                                    .equals(shaft.getBlockPos())) yield unavailable();
                     yield Reading.of(shaft.engineEfficiency * 100f);
                 }
                 yield target instanceof FluidTankBlockEntity tank ? tank(level, tank) : unavailable();

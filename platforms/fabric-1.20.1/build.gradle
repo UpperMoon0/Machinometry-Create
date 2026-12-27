@@ -32,4 +32,5 @@ if (providers.gradleProperty('gameTests').isPresent()) {
         enableClientGameTests = false
         eula = false
     }
+    sourceSets.gametest.java.srcDir '../../shared/src/fixtures/java'
 }

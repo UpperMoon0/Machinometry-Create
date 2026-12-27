@@ -53,7 +53,7 @@ publishing {
 
 // Exclude both the test fixtures and their classes from binary and source publications.
 tasks.withType(Jar).configureEach {
-    exclude '**/FactoryGameTest.*', '**/KineticGameTests.*', 'data/machinometry_create/structure/**'
+    exclude '**/IndustrialFixtures.*', '**/FactoryGameTest.*', '**/KineticGameTests.*', 'data/machinometry_create/structure/**'
 }
 
 jar { from('../../LICENSE') }

@@ -26,3 +26,4 @@ dependencies {
 }
 sourceSets.main.java.srcDir '../../shared/src/gameTest/java'
 sourceSets.main.resources.srcDir '../../shared/src/gameTest/resources'
+sourceSets.main.java.srcDir '../../shared/src/fixtures/java'

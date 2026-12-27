@@ -16,8 +16,47 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.minecraft.world.item.Items;
 
 public final class FabricFactoryTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void portableCargo(GameTestHelper helper) {
+        IndustrialFixtures.portableCargo(helper, port -> {
+            var cargo = port.getItemStorage(null);
+            var iron = ItemVariant.of(Items.IRON_INGOT);
+            try (var tx = Transaction.openOuter()) {
+                helper.assertTrue(cargo.insert(iron, 9, tx) == 9, "Cargo preview failed");
+            }
+            try (var tx = Transaction.openOuter()) {
+                helper.assertTrue(cargo.extract(iron, 1, tx) == 0, "Aborted cargo persisted");
+                helper.assertTrue(cargo.insert(iron, 9, tx) == 9 && cargo.extract(iron, 4, tx) == 4,
+                        "Expected cargo insertion and extraction");
+                tx.commit();
+            }
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 145)
+    public void boilerAndSteamEngine(GameTestHelper helper) {
+        IndustrialFixtures.boilerAndSteamEngine(helper, (tank, execute) -> {
+            // Create Fabric 1744 adds even aborted inserts to its boiler statistic.
+            // Test dry operation first, then supply real water in a committed transaction.
+            if (!execute) return;
+            try (var tx = Transaction.openOuter()) {
+                long amount = 100L * MachinometryCreate.UNITS;
+                helper.assertTrue(tank.boiler.createHandler().insert(FluidVariant.of(Fluids.WATER), amount, tx)
+                        == amount, "Boiler rejected water");
+                tx.commit();
+            }
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 180)
+    public void factoryAndStockLink(GameTestHelper helper) {
+        IndustrialFixtures.factoryAndStockLink(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 140)
     public void committedPumpDelivery(GameTestHelper helper) {
         var level = helper.getLevel();

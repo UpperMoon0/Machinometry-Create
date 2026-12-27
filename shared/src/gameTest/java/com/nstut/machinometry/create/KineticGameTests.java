@@ -32,6 +32,38 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Gauge.ID)
 @PrefixGameTestTemplate(false)
 public final class KineticGameTests {
+    @GameTest(template = "workbench", timeoutTicks = 100)
+    public static void portableCargo(GameTestHelper helper) {
+        IndustrialFixtures.portableCargo(helper, port -> {
+            var cargo = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, port.getBlockPos(), null);
+            helper.assertTrue(cargo != null && cargo.getSlots() > 0, "Missing mounted storage");
+            var stack = new ItemStack(Items.IRON_INGOT, 9);
+            helper.assertTrue(cargo.insertItem(0, stack.copy(), true).isEmpty()
+                    && cargo.getStackInSlot(0).isEmpty(), "Insert simulation changed cargo");
+            helper.assertTrue(cargo.insertItem(0, stack, false).isEmpty(), "Cargo insert failed");
+            helper.assertTrue(cargo.insertItem(0, new ItemStack(Items.GOLD_INGOT), false).getCount() == 1,
+                    "Incompatible cargo was accepted");
+            helper.assertTrue(cargo.extractItem(0, 9, true).getCount() == 9
+                    && cargo.extractItem(0, 4, false).getCount() == 4 && cargo.getStackInSlot(0).getCount() == 5,
+                    "Unexpected cargo extraction");
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 145)
+    public static void boilerAndSteamEngine(GameTestHelper helper) {
+        IndustrialFixtures.boilerAndSteamEngine(helper, (tank, execute) -> {
+            var action = execute ? IFluidHandler.FluidAction.EXECUTE : IFluidHandler.FluidAction.SIMULATE;
+            int amount = execute ? 100 : 500;
+            helper.assertTrue(tank.boiler.createHandler().fill(new FluidStack(Fluids.WATER, amount), action) == amount,
+                    "Boiler rejected water");
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 180)
+    public static void factoryAndStockLink(GameTestHelper helper) {
+        IndustrialFixtures.factoryAndStockLink(helper);
+    }
+
     @GameTest(template = "workbench", timeoutTicks = 110)
     public static void motorAndPress(GameTestHelper helper) {
         var level = helper.getLevel();

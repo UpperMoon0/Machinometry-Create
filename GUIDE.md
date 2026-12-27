@@ -6,7 +6,7 @@ The sensor is directly behind the face. The dial marks zero, midpoint and full s
 
 For Forge 1.12.2, see the [Create Legacy guide](platforms/forge-1.12.2/README.md). Its network gauges attach to a Stressometer and its press uses a 1,280-step scale.
 
-On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, both press instruments, the Fluid Tank Gauge and both pump instruments round out the fourteen-device catalogue. Create 6 adds the factory panel, package, railway, boiler and engine instruments.
+On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, both press instruments, the Fluid Tank Gauge and both pump instruments and the Railway Cargo Meter round out the fifteen-device catalogue. Create 6 adds the factory panel, package, boiler and engine instruments.
 
 ## Kinetic machinery
 

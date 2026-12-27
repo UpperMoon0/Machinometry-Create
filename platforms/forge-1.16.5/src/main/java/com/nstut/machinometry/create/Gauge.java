@@ -2,6 +2,7 @@ package com.nstut.machinometry.create;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import com.simibubi.create.content.contraptions.components.actors.PortableItemInterfaceTileEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -38,6 +39,7 @@ public enum Gauge {
     GENERATOR_OUTPUT_METER("SU", 16384),
     NETWORK_ACTIVITY_GAUGE("members", 64),
     BELT_THROUGHPUT_METER("items/s", 64),
+    RAILWAY_CARGO_METER("ops/s", 20),
     PRESS_CYCLE_GAUGE("ticks", 240),
     MECHANICAL_PROCESSING_METER("cycles/s", 4),
     PUMP_FLOW_METER("mB/s", 2000),
@@ -66,6 +68,8 @@ public enum Gauge {
 
     Reading sample(ServerWorld level, TileEntity target) {
         if (target == null || target.isRemoved()) return unavailable();
+        if (this == RAILWAY_CARGO_METER)
+            return target instanceof PortableItemInterfaceTileEntity ? Observations.rate(target, 0) : unavailable();
         if (this == FLUID_TANK_GAUGE) {
             if (!(target instanceof FluidTankTileEntity)) return unavailable();
             FluidTankTileEntity tank = (FluidTankTileEntity) target;

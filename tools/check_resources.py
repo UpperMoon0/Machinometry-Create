@@ -58,7 +58,7 @@ def verify():
             old = platform.name == 'forge-1.12.2'
             enum = next((platform / 'src/main/java').rglob('Dial.java' if old else 'Gauge.java'))
             dials = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
-            assert len(dials) == (10 if old else 14) and dials <= names
+            assert len(dials) == (10 if old else 15) and dials <= names
             data = resources / ('assets' if old else 'data') / MOD
             assert {f.stem for f in (data / 'recipes').glob('*.json')} == dials
             keys = set()

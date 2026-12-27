@@ -19,6 +19,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import net.minecraftforge.registries.ForgeRegistries;
+import com.simibubi.create.AllEntityTypes;
+import com.simibubi.create.content.contraptions.components.actors.PortableItemInterfaceTileEntity;
+import com.simibubi.create.content.contraptions.components.structureMovement.bearing.BearingContraption;
+import com.simibubi.create.content.contraptions.components.structureMovement.ControlledContraptionEntity;
+import com.simibubi.create.content.contraptions.components.structureMovement.Contraption.ContraptionInvWrapper;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 @Mod.EventBusSubscriber(modid = Gauge.ID)
 public final class KineticSmoke {
@@ -39,7 +47,12 @@ public final class KineticSmoke {
         if (shaft == null) shaft = level.getSharedSpawnPos().offset(3, 4, 0);
         BlockPos press = shaft.east();
         BlockPos engine = shaft.south(5);
+        BlockPos dock = shaft.west(4);
         if (++age == 1) {
+            level.setBlockAndUpdate(dock, ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation("create:portable_storage_interface")).defaultBlockState());
+            level.setBlockAndUpdate(dock.north(), ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(Gauge.ID, "railway_cargo_meter")).defaultBlockState());
             level.setBlockAndUpdate(engine.west(), Blocks.FURNACE.defaultBlockState());
             FurnaceTileEntity furnace = (FurnaceTileEntity) level.getBlockEntity(engine.west());
             furnace.setItem(0, new ItemStack(Items.IRON_ORE, 3));
@@ -69,7 +82,22 @@ public final class KineticSmoke {
             level.setBlockAndUpdate(press.north(), ForgeRegistries.BLOCKS.getValue(
                     new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(press.below(2), Blocks.STONE.defaultBlockState());
+        } else if (age == 26) {
+            BearingContraption cargo = new BearingContraption(false, Direction.UP);
+            cargo.entity = new ControlledContraptionEntity(AllEntityTypes.CONTROLLED_CONTRAPTION.get(), level);
+            cargo.inventory = new ContraptionInvWrapper(new ItemStackHandler(1));
+            ((PortableItemInterfaceTileEntity) level.getBlockEntity(dock)).startTransferringTo(cargo, 1);
         } else if (age == 40) {
+            IItemHandler handler = level.getBlockEntity(dock).getCapability(
+                    CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).orElseThrow(AssertionError::new);
+            ItemStack parcel = new ItemStack(Items.IRON_INGOT, 42);
+            check(handler.insertItem(0, parcel.copy(), true).isEmpty(), "Dock simulation failed");
+            check(handler.insertItem(0, parcel.copy(), false).isEmpty(), "Dock rejected first load");
+            check(handler.insertItem(0, parcel.copy(), false).getCount() == 20, "Dock partial insertion failed");
+            check(handler.insertItem(0, parcel.copy(), false).getCount() == 42, "Full dock accepted items");
+            check(handler.extractItem(0, 7, true).getCount() == 7, "Dock simulated extraction failed");
+            check(handler.extractItem(0, 7, false).getCount() == 7, "Dock unloading failed");
+            check(handler.getStackInSlot(0).getCount() == 57, "Dock final inventory mismatch");
             KineticTileEntity rotating = (KineticTileEntity) level.getBlockEntity(shaft);
             ProbeBlockEntity speed = (ProbeBlockEntity) level.getBlockEntity(shaft.north());
             ProbeBlockEntity load = (ProbeBlockEntity) level.getBlockEntity(shaft.south());
@@ -82,6 +110,10 @@ public final class KineticSmoke {
             workpiece.setDeltaMovement(0, 0, 0);
             workpiece.setNeverPickUp();
             level.addFreshEntity(workpiece);
+        } else if (age == 55 || age == 75) {
+            ProbeBlockEntity meter = (ProbeBlockEntity) level.getBlockEntity(dock.north());
+            check(meter.reading().available() && meter.reading().value().intValueExact() == (age == 55 ? 3 : 0),
+                    "Wrong committed operation count at " + age + " ticks");
         } else if (age > 40 && age < 230) {
             ProbeBlockEntity rate = (ProbeBlockEntity) level.getBlockEntity(press.north());
             if (rate.reading().available()) {

@@ -29,7 +29,11 @@ jar {
 
 tasks.withType(PublishToMavenLocal).configureEach { dependsOn 'reobfJar' }
 tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'reobfJar' }
-minecraft.runs.configureEach { arg '--mixin.config=machinometry_create.mixins.json' }
+minecraft.runs.configureEach {
+    arg '--mixin.config=machinometry_create.mixins.json'
+    property 'mixin.env.remapRefMap', 'true'
+    property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+}
 minecraft.runs {
     gameTestServer { property 'forge.enabledGameTestNamespaces', 'machinometry_create' }
 }

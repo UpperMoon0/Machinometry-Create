@@ -17,6 +17,9 @@ dependencies {
     modImplementation 'net.fabricmc:fabric-loader:0.17.2'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.6+1.20.1'
     modImplementation "com.nstut:machinometry-fabric-1.20.1:${machinometryVersion}"
-    modImplementation 'com.simibubi.create:create-fabric:6.0.8.1+build.1744-mc1.20.1'
+    modImplementation('com.simibubi.create:create-fabric:6.0.8.1+build.1744-mc1.20.1') {
+        // Ponder declares an old API jar. Create already provides the complete Flywheel runtime.
+        exclude group: 'dev.engine-room.flywheel', module: 'flywheel-fabric-api-1.20.1'
+    }
 }
 processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand version: project.version } }

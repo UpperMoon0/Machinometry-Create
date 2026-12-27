@@ -59,7 +59,7 @@ def face(path, legend, index):
         d.line((point(50), point(40 if i % 5 == 0 else 45)),
                fill='#9a2a17' if i >= 35 else '#242e32', width=3 if i % 5 == 0 else 1)
     font = ImageFont.load_default(size=13)
-    for x, y, text in [(34, 81, '0'), (64, 32, '½'), (94, 81, '1'), (64, 94, legend)]:
+    for x, y, text in [(34, 81, '0'), (64, 32, '0.5'), (94, 81, '1'), (64, 94, legend)]:
         d.text((x, y), text, fill='#212e34', font=font, anchor='mm')
     d.text((64, 107), 'M' + str(index+1).zfill(2), font=ImageFont.load_default(size=9),
            fill='#684b2a', anchor='mm')

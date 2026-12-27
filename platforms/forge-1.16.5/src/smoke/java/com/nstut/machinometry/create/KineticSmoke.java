@@ -4,6 +4,8 @@ import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.content.contraptions.base.KineticTileEntity;
 import net.minecraft.block.Blocks;
+import net.minecraft.tileentity.FurnaceTileEntity;
+import com.simibubi.create.content.contraptions.components.flywheel.engine.EngineBlock;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -36,7 +38,20 @@ public final class KineticSmoke {
         if (level == null || (!level.getServer().isDedicatedServer() && level.players().isEmpty())) return;
         if (shaft == null) shaft = level.getSharedSpawnPos().offset(3, 4, 0);
         BlockPos press = shaft.east();
+        BlockPos engine = shaft.south(5);
         if (++age == 1) {
+            level.setBlockAndUpdate(engine.west(), Blocks.FURNACE.defaultBlockState());
+            FurnaceTileEntity furnace = (FurnaceTileEntity) level.getBlockEntity(engine.west());
+            furnace.setItem(0, new ItemStack(Items.IRON_ORE, 3));
+            furnace.setItem(1, new ItemStack(Items.COAL));
+            level.setBlockAndUpdate(engine, ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation("create:furnace_engine")).defaultBlockState()
+                    .setValue(EngineBlock.FACING, Direction.EAST));
+            level.setBlockAndUpdate(engine.east(2), ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation("create:flywheel")).defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+            level.setBlockAndUpdate(engine.north(), ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(Gauge.ID, "generator_output_meter")).defaultBlockState());
             level.setBlockAndUpdate(shaft.west(), ForgeRegistries.BLOCKS.getValue(
                     new ResourceLocation("create:creative_motor")).defaultBlockState()
                     .setValue(BlockStateProperties.FACING, Direction.EAST));
@@ -76,12 +91,19 @@ public final class KineticSmoke {
                 if (sawCycle && value == 0) sawIdle = true;
             }
         } else if (age == 230) {
+            ProbeBlockEntity output = (ProbeBlockEntity) level.getBlockEntity(engine.north());
+            check(output.reading().available() && output.reading().value().signum() > 0,
+                    "Furnace engine has no measured generator output");
+            check(output.reading().value().compareTo(Gauge.GENERATOR_OUTPUT_METER.sample(level,
+                    level.getBlockEntity(engine.east(2))).value()) == 0, "Generator differs from linked wheel");
+            level.setBlockAndUpdate(engine.east(2), Blocks.AIR.defaultBlockState());
             check(workpiece.getItem().getItem() == ForgeRegistries.ITEMS.getValue(
                     new ResourceLocation("create:iron_sheet")), "Missing iron sheet");
             check(sawCycle && sawIdle, "Failed to observe cycle and return to idle");
             level.setBlockAndUpdate(shaft, Blocks.AIR.defaultBlockState());
         } else if (age == 260) {
             check(!((ProbeBlockEntity) level.getBlockEntity(shaft.north())).reading().available(), "Stale shaft");
+            check(!((ProbeBlockEntity) level.getBlockEntity(engine.north())).reading().available(), "Detached wheel");
             System.out.println("MACHINOMETRY_CREATE_1165_KINETICS_PASS");
             passed = true;
             if (level.getServer().isDedicatedServer()) level.getServer().halt(false);

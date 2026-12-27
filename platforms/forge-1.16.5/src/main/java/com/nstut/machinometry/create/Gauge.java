@@ -18,6 +18,12 @@ import com.simibubi.create.content.contraptions.components.press.MechanicalPress
 import com.simibubi.create.content.contraptions.fluids.PumpTileEntity;
 import com.simibubi.create.content.contraptions.fluids.tank.CreativeFluidTankTileEntity;
 import com.simibubi.create.content.contraptions.fluids.tank.FluidTankTileEntity;
+import com.simibubi.create.content.contraptions.components.flywheel.FlywheelBlock;
+import com.simibubi.create.content.contraptions.components.flywheel.FlywheelTileEntity;
+import com.simibubi.create.content.contraptions.components.flywheel.engine.EngineBlock;
+import com.simibubi.create.content.contraptions.components.flywheel.engine.FurnaceEngineTileEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.tileentity.TileEntity;
 
@@ -68,6 +74,18 @@ public enum Gauge {
             if (root == null || root.isRemoved() || !root.isController() ||
                     root instanceof CreativeFluidTankTileEntity) return unavailable();
             return Reading.of(root.getTankInventory().getFluidAmount(), root.getTankInventory().getCapacity());
+        }
+        if (target instanceof FurnaceEngineTileEntity) {
+            // EngineTileEntity.attachWheel places the driven generator two blocks out.
+            // The engine's requested speed is not the wheel's actual speed during the
+            // stopping cooldown. Only follow an existing connection back to this engine.
+            Direction facing = target.getBlockState().getValue(EngineBlock.FACING);
+            BlockPos wheel = target.getBlockPos().relative(facing, 2);
+            if (!level.hasChunkAt(wheel)) return unavailable();
+            target = level.getBlockEntity(wheel);
+            if (!(target instanceof FlywheelTileEntity) || target.isRemoved()
+                    || FlywheelBlock.getConnection(target.getBlockState()) != facing.getOpposite())
+                return unavailable();
         }
         if (!(target instanceof KineticTileEntity)) return unavailable();
         KineticTileEntity member = (KineticTileEntity) target;

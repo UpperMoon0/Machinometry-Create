@@ -1,6 +1,6 @@
 # Reading the instruments
 
-The sensor is directly behind the face. The dial runs from 0 to 1 as a fraction of its scale. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
+The sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid rate dials use millibuckets on every loader. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
 
 ## Kinetic machinery
 

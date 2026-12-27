@@ -1,5 +1,6 @@
 """Run after resource generation, before launching Minecraft."""
 import gzip
+from itertools import combinations
 import json
 import re
 import tomllib
@@ -36,6 +37,14 @@ def verify():
         for element in model['elements']:
             for lo, hi, minimum, maximum in zip(element['from'], element['to'], (1,1,2), (15,15,16)):
                 assert minimum <= lo < hi <= maximum, (name, element)
+        for a,b in combinations(model['elements'], 2):
+            overlap = [min(ax,bx) - max(ai,bi) for ax,bx,ai,bi in
+                       zip(a['to'], b['to'], a['from'], b['from'])]
+            assert min(overlap) <= 0, (name, 'intersecting solids', a, b)
+            for axis in range(3):
+                if all(delta > 0 for i,delta in enumerate(overlap) if i != axis):
+                    for side in ('from','to'):
+                        assert a[side][axis] != b[side][axis], (name, 'coplanar faces', a, b)
     for scene in (ART / 'ponder').glob('*.nbt'):
         assert (MOD + ':' + scene.stem).encode() in gzip.decompress(scene.read_bytes())
         for key in ('header','text_1','text_2'):
@@ -50,6 +59,8 @@ def verify():
             mods = {d['modId'] for d in meta['dependencies'][MOD]}
         assert {'create','machinometry'}.issubset(mods)
         folder = resources / 'data' / MOD
+        unlock = load(folder / ('advancement' if modern else 'advancements') / 'recipes/instruments.json')
+        assert set(unlock['rewards']['recipes']) == {MOD + ':' + name for name in names}
         keys = set()
         for name in names:
             recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))

@@ -12,7 +12,7 @@ This add-on requires Machinometry and Create on both the server and every client
 
 ## Reading a machine
 
-1. Craft an instrument with a brass sheet above its core component, an electron tube below, and glass panes on either side. Look up the individual shaped recipe in the recipe book or your recipe viewer.
+1. Craft an instrument with a brass sheet above its core component, an electron tube below, and glass panes on either side. Pick up an electron tube to unlock the recipes, or look them up in your recipe viewer.
 2. Place it on a free face of the target block. The dial faces outward. On a belt, choose the exact segment you want to measure.
 3. Wear Engineer’s Goggles to read the current value or use the dial to inspect its recent average. Sneak and use to cycle the alarm threshold. A comparator reports the dial position.
 4. Hover over a Precision Tachometer or Stress Load Gauge in your inventory and hold the Ponder key for a placement demonstration.

@@ -10,30 +10,30 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 MOD = 'machinometry_create'
 ART = ROOT / 'shared/src/main/resources/assets' / MOD
-# Item name, core component, scale legend, housing type
+# Item name, core component, full-scale value, legend, housing type
 DIALS = [
-    ('precision_tachometer', 'speedometer', 'RPM', 'rotor'),
-    ('stress_load_gauge', 'stressometer', 'SU', 'beam'),
-    ('stress_capacity_gauge', 'large_cogwheel', 'FREE SU', 'beam'),
-    ('kinetic_load_meter', 'gearbox', 'SU', 'beam'),
-    ('overstress_indicator', 'clutch', 'TRIP', 'lamp'),
-    ('generator_output_meter', 'shaft', 'GEN SU', 'rotor'),
-    ('network_activity_gauge', 'cogwheel', 'LINK', 'rotor'),
-    ('belt_throughput_meter', 'belt_connector', 'ITEM/S', 'track'),
-    ('press_cycle_gauge', 'mechanical_press', 'TICKS', 'beam'),
-    ('mechanical_processing_meter', 'depot', 'CYC/S', 'track'),
-    ('pump_pressure_gauge', 'mechanical_pump', 'PUMP', 'pipe'),
-    ('fluid_tank_gauge', 'fluid_tank', 'TANK', 'pipe'),
-    ('boiler_water_gauge', 'fluid_pipe', 'WATER', 'pipe'),
-    ('boiler_heat_gauge', 'steam_whistle', 'HEAT', 'lamp'),
-    ('boiler_level_gauge', 'copper_sheet', 'LEVEL', 'pipe'),
-    ('engine_efficiency_meter', 'steam_engine', 'EFF %', 'rotor'),
-    ('factory_status_gauge', 'factory_gauge', 'STOCK', 'lamp'),
-    ('stock_link_indicator', 'stock_link', 'WAIT', 'lamp'),
-    ('package_logistics_meter', 'packager', 'BOX/S', 'track'),
-    ('railway_cargo_meter', 'portable_storage_interface', 'OPS/S', 'track'),
-    ('machine_uptime_meter', 'precision_mechanism', 'DUTY %', 'rotor'),
-    ('pump_flow_meter', 'smart_fluid_pipe', 'FLOW/S', 'pipe')
+    ('precision_tachometer', 'speedometer', 256, 'RPM', 'rotor'),
+    ('stress_load_gauge', 'stressometer', 100, 'LOAD %', 'beam'),
+    ('stress_capacity_gauge', 'large_cogwheel', 100, 'FREE %', 'beam'),
+    ('kinetic_load_meter', 'gearbox', 1024, 'SU', 'beam'),
+    ('overstress_indicator', 'clutch', 100, 'TRIP %', 'lamp'),
+    ('generator_output_meter', 'shaft', 16384, 'GEN SU', 'rotor'),
+    ('network_activity_gauge', 'cogwheel', 64, 'LINK', 'rotor'),
+    ('belt_throughput_meter', 'belt_connector', 64, 'ITEM/S', 'track'),
+    ('press_cycle_gauge', 'mechanical_press', 240, 'TICKS', 'beam'),
+    ('mechanical_processing_meter', 'depot', 4, 'CYC/S', 'track'),
+    ('pump_pressure_gauge', 'mechanical_pump', 256, 'PUMP', 'pipe'),
+    ('fluid_tank_gauge', 'fluid_tank', 100, 'TANK %', 'pipe'),
+    ('boiler_water_gauge', 'fluid_pipe', 180, 'mB/T', 'pipe'),
+    ('boiler_heat_gauge', 'steam_whistle', 18, 'HEAT', 'lamp'),
+    ('boiler_level_gauge', 'copper_sheet', 18, 'LEVEL', 'pipe'),
+    ('engine_efficiency_meter', 'steam_engine', 100, 'EFF %', 'rotor'),
+    ('factory_status_gauge', 'factory_gauge', 100, 'STOCK %', 'lamp'),
+    ('stock_link_indicator', 'stock_link', 100, 'WAIT %', 'lamp'),
+    ('package_logistics_meter', 'packager', 4, 'BOX/S', 'track'),
+    ('railway_cargo_meter', 'portable_storage_interface', 20, 'OPS/S', 'track'),
+    ('machine_uptime_meter', 'precision_mechanism', 100, 'DUTY %', 'rotor'),
+    ('pump_flow_meter', 'smart_fluid_pipe', 2000, 'mB/S', 'pipe')
 ]
 ORIENTATIONS = {'north': (0, 0), 'east': (0, 90), 'south': (0, 180),
                 'west': (0, 270), 'down': (90, 0), 'up': (270, 0)}
@@ -44,7 +44,9 @@ def write(path, data):
     path.write_text(json.dumps(data, separators=(',', ':')) + '\n')
 
 
-def face(path, legend, index):
+# Capacity-relative instruments show percent. Fluid flows share a physical mB scale
+# while the detailed Fabric readout retains native droplets.
+def face(path, scale, legend, index):
     canvas = Image.new('RGB', (128, 128), '#473931')
     d = ImageDraw.Draw(canvas)
     for margin, color in [(1, '#f7d67b'), (4, '#a47339'), (7, '#303233'), (11, '#ffedbc')]:
@@ -60,8 +62,9 @@ def face(path, legend, index):
         d.line((point(50), point(40 if i % 5 == 0 else 45)),
                fill='#9a2a17' if i >= 35 else '#242e32', width=3 if i % 5 == 0 else 1)
     font = ImageFont.load_default(size=13)
-    for x, y, text in [(34, 81, '0'), (64, 32, '0.5'), (94, 81, '1'), (64, 94, legend)]:
-        d.text((x, y), text, fill='#212e34', font=font, anchor='mm')
+    for x, y, text in [(35, 79, '0'), (64, 32, str(scale//2)), (90, 79, str(scale)), (64, 95, legend)]:
+        label = ImageFont.load_default(size=10) if text.isdigit() and len(text) > 3 else font
+        d.text((x, y), text, fill='#212e34', font=label, anchor='mm')
     d.text((64, 107), 'M' + str(index+1).zfill(2), font=ImageFont.load_default(size=9),
            fill='#684b2a', anchor='mm')
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -85,14 +88,16 @@ def model(name, kind, index):
         part([5, 13, 5], [11, 15, 11], 'base')
     elif kind == 'pipe':
         for x in (1, 13):
-            part([x, 2, 7], [x+2, 14, 10], 'copper')
+            for bottom, top in ((2, 3), (5, 11), (13, 14)):
+                part([x+.25, bottom, 7], [x+1.75, top, 10], 'copper')
             for y in (3, 11):
                 part([x, y, 6], [x+2, y+2, 11], 'brass')
     elif kind == 'beam':
         for y in (1, 13):
             part([1, y, 4], [15, y+2, 12], 'base')
             for x in (2, 12):
-                part([x, y-.125 if y > 1 else y+.125, 3.75], [x+2, y+1.875, 4], 'brass')
+                bottom = 14 if y > 1 else 1.125
+                part([x, bottom, 3.5], [x+2, bottom+.875, 4], 'brass')
     elif kind == 'lamp':
         for x in (1, 13):
             part([x, 3, 5], [x+2, 13, 10], 'lamp')
@@ -135,6 +140,11 @@ def data(path, modern):
               {'type': 'minecraft:block', 'pools': [{'rolls': 1,
                'conditions': [{'condition': 'minecraft:survives_explosion'}],
                'entries': [{'type': 'minecraft:item', 'name': key}]}]})
+    write(prefix / ('advancement' if modern else 'advancements') / 'recipes/instruments.json',
+          {'parent': 'minecraft:recipes/root', 'criteria': {'electronics': {
+              'trigger': 'minecraft:inventory_changed',
+              'conditions': {'items': [{'items': 'create:electron_tube' if modern else ['create:electron_tube']}]}}},
+           'requirements': [['electronics']], 'rewards': {'recipes': ids}})
     write(path / 'data/minecraft/tags' / ('block' if modern else 'blocks') / 'mineable/pickaxe.json',
           {'replace': False, 'values': ids})
 
@@ -178,8 +188,8 @@ def structure(name, source):
 
 
 lang = {}
-for i, (name, component, legend, kind) in enumerate(DIALS):
-    face(ART / f'textures/block/{name}.png', legend, i)
+for i, (name, component, scale, legend, kind) in enumerate(DIALS):
+    face(ART / f'textures/block/{name}.png', scale, legend, i)
     model(name, kind, i)
     lang['block.'+MOD+'.'+name] = name.replace('_',' ').title()
 for name, header, first, second in [

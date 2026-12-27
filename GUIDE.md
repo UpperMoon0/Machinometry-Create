@@ -1,6 +1,6 @@
 # Reading the instruments
 
-The sensor is directly behind the face. The dial runs from 0 to 1 as a fraction of its scale. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks.
+The sensor is directly behind the face. The dial runs from 0 to 1 as a fraction of its scale. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
 
 ## Kinetic machinery
 
@@ -13,6 +13,7 @@ The sensor is directly behind the face. The dial runs from 0 to 1 as a fraction 
 | Overstress Indicator | Network member | One when Create marks the member overstressed, zero otherwise. |
 | Generator Output Meter | Registered kinetic source | Contributed SU at the source’s generated speed. A driven shaft alone is not a generator. |
 | Network Activity Gauge | Network member | Number of loaded members registered in the network when the observed shaft turns, zero if stopped. This does not count completed work. |
+| Machine Uptime Meter | Kinetic device | Percentage of the last 200 consecutive ticks with nonzero speed. A ten-second warm-up repeats after any gap. A moving machine may still be idle between jobs. |
 
 Stress readings require enabled stress calculations. During a network split or removal, unavailable readings can occur until Create publishes the new membership. For example, set a Stress Load Gauge to 80% to warn before extra machinery overloads the network. Use the Overstress Indicator when you need the actual trip condition.
 
@@ -38,7 +39,7 @@ Rates use complete server ticks and begin after a warm-up. Two dials on the same
 | Boiler Water Gauge | Boiler tank | Create’s own peak water supply statistic per tick, based on five-tick samples. It is not an instantaneous transfer count. |
 | Boiler Heat Gauge | Boiler tank | Supplied heat score, with passive heat shown as one bar. |
 | Boiler Level Gauge | Boiler tank | Lowest of supply, water and size levels. A passive boiler can show one bar with reduced efficiency. |
-| Engine Efficiency Meter | Boiler tank with engines | Create’s per-engine efficiency percentage, including the passive penalty and sharing between engines. |
+| Engine Efficiency Meter | Boiler tank with engines or an engine’s powered shaft | Create’s per-engine efficiency percentage, including the passive penalty and sharing between engines. |
 | Pump Pressure Gauge | Mechanical Pump | Create pressure at the pump before branch splitting, equal to absolute speed. A blocked pipe can have pressure without any flow. |
 
 Forge and NeoForge display millibuckets. Fabric uses droplets, with 81 droplets per millibucket. Create simulates boiler levels rather than a physical temperature. For verified fluid transfers, put a Machinometry Fluid Flow Meter in the fluid route.

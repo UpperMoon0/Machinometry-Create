@@ -31,7 +31,8 @@ DIALS = [
     ('factory_status_gauge', 'factory_gauge', 'STOCK', 'lamp'),
     ('stock_link_indicator', 'stock_link', 'WAIT', 'lamp'),
     ('package_logistics_meter', 'packager', 'BOX/S', 'track'),
-    ('railway_cargo_meter', 'portable_storage_interface', 'OPS/S', 'track')
+    ('railway_cargo_meter', 'portable_storage_interface', 'OPS/S', 'track'),
+    ('machine_uptime_meter', 'precision_mechanism', 'DUTY %', 'rotor')
 ]
 ORIENTATIONS = {'north': (0, 0), 'east': (0, 90), 'south': (0, 180),
                 'west': (0, 270), 'down': (90, 0), 'up': (270, 0)}

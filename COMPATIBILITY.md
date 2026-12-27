@@ -5,7 +5,7 @@ No combination has completed client and server gameplay acceptance. These are bu
 | Minecraft | Loader | Java | Create release | Source and artifact evidence |
 | --- | --- | --- | --- | --- |
 | 1.21.1 | NeoForge 21.1.240 | 21 | 6.0.10 | [Release tag](https://github.com/Creators-of-Create/Create/tree/mc1.21.1-6.0.10), [binary](https://modrinth.com/mod/create/version/UjX6dr61), Maven 6.0.10-280 |
-| 1.20.1 | Forge 47.4.16 | 17 | 6.0.8 | [Release tag](https://github.com/Creators-of-Create/Create/tree/mc1.20.1-6.0.8), [binary](https://modrinth.com/mod/create/version/8amzvn9x), Maven 6.0.8-289 |
+| 1.20.1 | Forge 47.3.12 | 17 | 6.0.8 | [Release tag](https://github.com/Creators-of-Create/Create/tree/mc1.20.1-6.0.8), [binary](https://modrinth.com/mod/create/version/8amzvn9x), Maven 6.0.8-289 |
 | 1.20.1 | Fabric Loader 0.17.2, Fabric API 0.92.6+1.20.1 | 17 | 6.0.8.1+build.1744 | [Release source](https://github.com/Fabricators-of-Create/Create/tree/4c3fe779d135d592548e4cb09da04d742d2637b7), [binary](https://modrinth.com/mod/create-fabric/version/HAqwA6X1) |
 
 All candidates use Machinometry 0.1.0. The Create binaries were checked against the SHA-512 digests in the [official](https://api.modrinth.com/v2/project/create/version) and [Fabric](https://api.modrinth.com/v2/project/create-fabric/version) version feeds. The add-on observes the published machine state. No Create, Ponder or Flywheel assets are redistributed.

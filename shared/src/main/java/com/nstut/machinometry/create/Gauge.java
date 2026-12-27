@@ -3,6 +3,7 @@ package com.nstut.machinometry.create;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 import com.nstut.machinometry.api.Instrument;
 import com.nstut.machinometry.api.ProbeBlock;
@@ -47,7 +48,14 @@ public enum Gauge {
     FACTORY_STATUS_GAUGE("satisfied", 4),
     STOCK_LINK_INDICATOR("waiting", 4),
     PACKAGE_LOGISTICS_METER("boxes/s", 4),
-    RAILWAY_CARGO_METER("ops/s", 20);
+    RAILWAY_CARGO_METER("ops/s", 20),
+    MACHINE_UPTIME_METER("%", 100);
+
+    private static final Map<KineticBlockEntity, DutyCycle> uptime = new WeakHashMap<>();
+    private static final Reading[] percentages = new Reading[201];
+    static {
+        for (int i = 0; i <= 200; i++) percentages[i] = Reading.of(i / 2.0);
+    }
 
     static final String ID = "machinometry_create";
     final String path = name().toLowerCase(Locale.ROOT);
@@ -58,12 +66,19 @@ public enum Gauge {
     }
 
     ProbeBlock block() {
-        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)));
+        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
+                this == MACHINE_UPTIME_METER ? 1 : 10);
     }
 
     Reading sample(ServerLevel level, BlockEntity target) {
         if (target == null || target.isRemoved()) return unavailable();
         return switch (this) {
+            case MACHINE_UPTIME_METER -> {
+                if (!(target instanceof KineticBlockEntity machine)) yield unavailable();
+                int active = uptime.computeIfAbsent(machine, key -> new DutyCycle())
+                        .sample(level.getGameTime(), machine.getSpeed() != 0);
+                yield active < 0 ? unavailable() : percentages[active];
+            }
             case BELT_THROUGHPUT_METER -> {
                 if (!(target instanceof BeltBlockEntity belt) || !level.hasChunkAt(belt.getController()))
                     yield unavailable();
@@ -87,8 +102,12 @@ public enum Gauge {
                     ? Reading.of(Math.abs(pump.getSpeed())) : unavailable();
             case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->
                     target instanceof FactoryPanelBlockEntity panel ? factory(panel) : unavailable();
-            case FLUID_TANK_GAUGE, BOILER_HEAT_GAUGE, BOILER_WATER_GAUGE, BOILER_LEVEL_GAUGE,
-                    ENGINE_EFFICIENCY_METER -> target instanceof FluidTankBlockEntity tank
+            case ENGINE_EFFICIENCY_METER -> {
+                if (target instanceof com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlockEntity shaft)
+                    yield shaft.enginePos == null ? unavailable() : Reading.of(shaft.engineEfficiency * 100f);
+                yield target instanceof FluidTankBlockEntity tank ? tank(level, tank) : unavailable();
+            }
+            case FLUID_TANK_GAUGE, BOILER_HEAT_GAUGE, BOILER_WATER_GAUGE, BOILER_LEVEL_GAUGE -> target instanceof FluidTankBlockEntity tank
                     ? tank(level, tank) : unavailable();
             default -> target instanceof KineticBlockEntity member ? kinetics(member) : unavailable();
         };

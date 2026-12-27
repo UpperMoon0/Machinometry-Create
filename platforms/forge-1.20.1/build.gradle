@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'net.minecraftforge.gradle' version '6.0.43'
 }
 apply from: '../../shared/common.gradle'
 minecraft {
@@ -13,9 +13,10 @@ minecraft {
     }
 }
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.4.16'
-    implementation fg.deobf("com.nstut:machinometry-forge-1.20.1:${machinometryVersion}")
-    implementation(fg.deobf('com.simibubi.create:create-1.20.1:6.0.8-289:slim')) { transitive = false }
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.12'
+    implementation fg.deobf("com.nstut:machinometry-forge-1.20.1:${machinometryVersion}@jar")
+    implementation fg.deobf('com.simibubi.create:create-1.20.1:6.0.8-289:slim@jar')
+    runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.4.1'
     implementation fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91')
     compileOnly fg.deobf('dev.engine-room.flywheel:flywheel-forge-api-1.20.1:1.0.5')
     runtimeOnly fg.deobf('dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.5')

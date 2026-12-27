@@ -1,0 +1,68 @@
+"""Run after resource generation, before launching Minecraft."""
+import gzip
+import json
+import re
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MOD = 'machinometry_create'
+ART = ROOT / 'shared/src/main/resources/assets' / MOD
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def verify():
+    gauge = next((ROOT / 'shared/src/main/java').rglob('Gauge.java'))
+    names = {constant.lower() for constant in re.findall(r'^    ([A-Z_]+)\(', gauge.read_text(), re.MULTILINE)}
+    assert len(names) == 21
+    assert {p.stem for p in (ART / 'blockstates').glob('*.json')} == names
+    translations = load(ART / 'lang/en_us.json')
+    expected = {f'facing={face},powered={power}'
+                for face in ('north','south','west','east','up','down') for power in ('true','false')}
+    for name in names:
+        assert f'block.{MOD}.{name}' in translations
+        variants = load(ART / f'blockstates/{name}.json')['variants']
+        assert set(variants) == expected
+        for state, variant in variants.items():
+            suffix = '_alarm' if state.endswith('true') else ''
+            assert variant['model'] == f'{MOD}:block/{name}{suffix}'
+        assert (ART / f'textures/block/{name}.png').is_file()
+        model = load(ART / f'models/block/{name}.json')
+        assert load(ART / f'models/item/{name}.json')['parent'] == f'{MOD}:block/{name}'
+        assert load(ART / f'models/block/{name}_alarm.json')['parent'] == f'{MOD}:block/{name}'
+        for element in model['elements']:
+            for lo, hi, minimum, maximum in zip(element['from'], element['to'], (1,1,2), (15,15,16)):
+                assert minimum <= lo < hi <= maximum, (name, element)
+    for scene in (ART / 'ponder').glob('*.nbt'):
+        assert (MOD + ':' + scene.stem).encode() in gzip.decompress(scene.read_bytes())
+        for key in ('header','text_1','text_2'):
+            assert f'{MOD}.ponder.{scene.stem}.{key}' in translations
+    for platform in (ROOT / 'platforms').glob('*-1.*'):
+        resources = platform / 'src/main/resources'
+        modern = platform.name.startswith('neo')
+        if platform.name.startswith('fabric'):
+            mods = load(resources / 'fabric.mod.json')['depends']
+        else:
+            meta = tomllib.loads(next((resources / 'META-INF').glob('*.toml')).read_text())
+            mods = {d['modId'] for d in meta['dependencies'][MOD]}
+        assert {'create','machinometry'}.issubset(mods)
+        folder = resources / 'data' / MOD
+        keys = set()
+        for name in names:
+            recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))
+            assert recipe['result']['id' if modern else 'item'] == f'{MOD}:{name}'
+            cores = recipe['key']['C']['item']
+            assert cores not in keys
+            keys.add(cores)
+            table = load(folder / ('loot_table' if modern else 'loot_tables') / 'blocks' / (name + '.json'))
+            assert table['pools'][0]['entries'][0]['name'] == f'{MOD}:{name}'
+        pickaxe = resources / 'data/minecraft/tags' / ('block' if modern else 'blocks') / 'mineable/pickaxe.json'
+        assert set(load(pickaxe)['values']) == {MOD + ':' + name for name in names}
+        print(f'{platform.name} validated {len(names)} models, blockstates, recipes and loot tables')
+
+
+if __name__ == '__main__':
+    verify()

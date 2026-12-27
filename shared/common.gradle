@@ -12,16 +12,25 @@ sourceSets {
 ext.machinometryVersion = providers.gradleProperty('machinometryVersion').getOrElse('0.1.0')
 repositories {
     if (project.hasProperty('machinometryRepository')) {
-        exclusiveContent {
-            forRepository { maven { url = project.property('machinometryRepository') } }
-            filter { includeGroup 'com.nstut' }
+        maven {
+            url = project.property('machinometryRepository')
+            content { includeGroup 'com.nstut' }
+        }
+    } else {
+        mavenLocal { content { includeGroup 'com.nstut' } }
+        maven { url = 'https://nstut.cloud/maven'; content { includeGroup 'com.nstut' } }
+    }
+    mavenCentral()
+    maven {
+        url = 'https://maven.createmod.net'
+        content {
+            includeGroup 'com.simibubi.create'
+            includeGroup 'dev.engine-room.flywheel'
+            includeGroup 'net.createmod.ponder'
         }
     }
-    mavenLocal { content { includeGroup 'com.nstut' } }
-    mavenCentral()
-    maven { url = 'https://maven.createmod.net' }
-    maven { url = 'https://maven.ithundxr.dev/snapshots' }
-    maven { url = 'https://maven.tterrag.com/' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
+    maven { url = 'https://maven.tterrag.com/'; content { includeGroup 'com.tterrag.registrate' } }
 }
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
@@ -29,4 +38,15 @@ dependencies {
 }
 test { useJUnitPlatform() }
 jar { manifest.attributes('Implementation-Version': project.version) }
-publishing { publications { mavenJava(MavenPublication) { from components.java } } }
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            if (project.name == 'machinometry-create-forge-1.20.1') {
+                artifact(tasks.jar)
+                artifact(tasks.sourcesJar)
+            } else {
+                from components.java
+            }
+        }
+    }
+}

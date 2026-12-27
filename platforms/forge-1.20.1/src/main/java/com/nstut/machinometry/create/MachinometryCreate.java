@@ -17,8 +17,8 @@ public final class MachinometryCreate {
     static final String VOLUME = "mB";
     static final int UNITS = 1;
 
-    public MachinometryCreate(FMLJavaModLoadingContext context) {
-        var bus = context.getModEventBus();
+    public MachinometryCreate() {
+        var bus = FMLJavaModLoadingContext.get().getModEventBus();
         var blocks = DeferredRegister.create(ForgeRegistries.BLOCKS, Gauge.ID);
         var items = DeferredRegister.create(ForgeRegistries.ITEMS, Gauge.ID);
         for (Gauge gauge : Gauge.values()) {

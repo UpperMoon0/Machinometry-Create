@@ -1,0 +1,25 @@
+package com.nstut.machinometry.create.mixin;
+
+import com.nstut.machinometry.create.PumpDelivery;
+import com.simibubi.create.content.contraptions.fluids.FluidNetwork;
+import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+@Mixin(value = FluidNetwork.class, remap = false)
+abstract class FluidDelivery {
+    @Shadow World world;
+
+    @Redirect(method = "tick", require = 1, allow = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraftforge/fluids/capability/IFluidHandler;fill(Lnet/minecraftforge/fluids/FluidStack;"
+                    + "Lnet/minecraftforge/fluids/capability/IFluidHandler$FluidAction;)I"))
+    private int machinometry$fill(IFluidHandler target, FluidStack offered, IFluidHandler.FluidAction action) {
+        int accepted = target.fill(offered, action);
+        if (action.execute()) PumpDelivery.delivered(world, (FluidNetwork) (Object) this, accepted);
+        return accepted;
+    }
+}

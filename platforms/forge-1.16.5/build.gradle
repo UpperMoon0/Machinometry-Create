@@ -1,0 +1,60 @@
+plugins { id 'java'; id 'maven-publish'; id 'net.minecraftforge.gradle' version '6.0.43' }
+apply from: '../../shared/common.gradle'
+sourceSets.main.java.setSrcDirs(['src/main/java'])
+sourceSets.test.java.setSrcDirs(['../../shared/src/test/java'])
+sourceSets.main.resources.setSrcDirs(['src/main/resources'])
+processResources {
+    from('../../shared/src/main/resources') { include 'assets/**' }
+}
+compileJava { options.release = 8; options.compilerArgs += ['-proc:none'] }
+minecraft {
+    mappings channel: 'official', version: '1.16.5'
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            args '--mixin', 'machinometry_create.mixins.json'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', project.file('build/createSrgToMcp/output.srg').absolutePath
+            mods { machinometry_create { source sourceSets.main } }
+        }
+        client {}
+        server {}
+    }
+}
+repositories {
+    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.16.5-36.2.42'
+    implementation fg.deobf("com.nstut:machinometry-forge-1.16.5:${machinometryVersion}@jar")
+    implementation fg.deobf('curse.maven:create-328085:3536025')
+    implementation fg.deobf('curse.maven:flywheel-486392:3535459')
+}
+jar {
+    manifest.attributes('MixinConfigs': 'machinometry_create.mixins.json')
+    finalizedBy 'reobfJar'
+}
+tasks.withType(PublishToMavenLocal).configureEach { dependsOn 'reobfJar' }
+tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'reobfJar' }
+tasks.withType(JavaExec).matching { it.name in ['runClient', 'runServer'] }.configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+}
+if (providers.gradleProperty('smoke').isPresent()) {
+    sourceSets.main.java.srcDir 'src/smoke/java'
+    minecraft.runs.client {
+        workingDirectory project.file('build/smoke')
+        property 'machinometry_create.smoke', 'true'
+    }
+    minecraft.runs.server {
+        workingDirectory project.file('build/server-smoke')
+        property 'machinometry_create.smoke', 'true'
+        args 'nogui'
+    }
+    tasks.withType(Jar).configureEach { exclude '**/KineticSmoke*', '**/ClientSmoke*' }
+}
+// ForgeGradle's mapped dev artifacts are not portable Maven dependencies.
+publishing.publications.mavenJava.pom.withXml {
+    def root = asNode()
+    root.dependencies.toList().each { root.remove(it) }
+}
+tasks.withType(GenerateModuleMetadata).configureEach { enabled = false }

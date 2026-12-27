@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+[[mods]]
+modId="machinometry_create"
+version="0.0.1"
+displayName="Machinometry: Create"
+authors="NsTut"
+description="Industrial gauges for Create machinery, presses and tanks."
+[[dependencies.machinometry_create]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.42,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="machinometry"
+mandatory=true
+versionRange="[0.1.0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="create"
+mandatory=true
+versionRange="[v0.3.2g,)"
+ordering="AFTER"
+side="BOTH"

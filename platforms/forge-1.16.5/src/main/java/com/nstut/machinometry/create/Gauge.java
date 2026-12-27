@@ -1,0 +1,122 @@
+package com.nstut.machinometry.create;
+
+import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import com.nstut.machinometry.api.Instrument;
+import com.nstut.machinometry.api.ProbeBlock;
+import com.nstut.machinometry.api.Reading;
+import com.nstut.machinometry.create.mixin.KineticSnapshot;
+import com.nstut.machinometry.create.mixin.NetworkIndex;
+import com.simibubi.create.content.contraptions.KineticNetwork;
+import com.simibubi.create.content.contraptions.base.IRotate;
+import com.simibubi.create.content.contraptions.base.KineticTileEntity;
+import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
+import com.simibubi.create.content.contraptions.components.press.MechanicalPressTileEntity;
+import com.simibubi.create.content.contraptions.fluids.PumpTileEntity;
+import com.simibubi.create.content.contraptions.fluids.tank.CreativeFluidTankTileEntity;
+import com.simibubi.create.content.contraptions.fluids.tank.FluidTankTileEntity;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.tileentity.TileEntity;
+
+import static com.nstut.machinometry.api.Reading.unavailable;
+
+public enum Gauge {
+    PRECISION_TACHOMETER("RPM", 256),
+    STRESS_LOAD_GAUGE("SU", 16384),
+    STRESS_CAPACITY_GAUGE("SU", 16384),
+    KINETIC_LOAD_METER("SU", 1024),
+    OVERSTRESS_INDICATOR("", 1),
+    GENERATOR_OUTPUT_METER("SU", 16384),
+    NETWORK_ACTIVITY_GAUGE("members", 64),
+    BELT_THROUGHPUT_METER("items/s", 64),
+    PRESS_CYCLE_GAUGE("ticks", 240),
+    MECHANICAL_PROCESSING_METER("cycles/s", 4),
+    PUMP_FLOW_METER("mB/s", 2000),
+    PUMP_PRESSURE_GAUGE("pressure", 256),
+    FLUID_TANK_GAUGE("mB", 8000),
+    MACHINE_UPTIME_METER("%", 100);
+
+    private static final Map<KineticTileEntity, DutyCycle> uptime = new WeakHashMap<>();
+    private static final Reading[] percentages = new Reading[201];
+    static {
+        for (int i = 0; i <= 200; i++) percentages[i] = Reading.of(i / 2.0);
+    }
+
+    static final String ID = "machinometry_create";
+    final String path = name().toLowerCase(Locale.ROOT);
+    final Instrument instrument;
+
+    Gauge(String unit, int scale) {
+        instrument = new Instrument(ID + ":" + path, unit, BigDecimal.valueOf(scale));
+    }
+
+    ProbeBlock block() {
+        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
+                this == MACHINE_UPTIME_METER ? 1 : 10);
+    }
+
+    Reading sample(ServerWorld level, TileEntity target) {
+        if (target == null || target.isRemoved()) return unavailable();
+        if (this == FLUID_TANK_GAUGE) {
+            if (!(target instanceof FluidTankTileEntity)) return unavailable();
+            FluidTankTileEntity tank = (FluidTankTileEntity) target;
+            if (tank.getController() == null || !level.hasChunkAt(tank.getController())) return unavailable();
+            FluidTankTileEntity root = tank.getControllerTE();
+            if (root == null || root.isRemoved() || !root.isController() ||
+                    root instanceof CreativeFluidTankTileEntity) return unavailable();
+            return Reading.of(root.getTankInventory().getFluidAmount(), root.getTankInventory().getCapacity());
+        }
+        if (!(target instanceof KineticTileEntity)) return unavailable();
+        KineticTileEntity member = (KineticTileEntity) target;
+        switch (this) {
+            case MACHINE_UPTIME_METER:
+                int active = uptime.computeIfAbsent(member, key -> new DutyCycle())
+                        .sample(level.getGameTime(), member.getSpeed() != 0);
+                return active < 0 ? unavailable() : percentages[active];
+            case BELT_THROUGHPUT_METER:
+                if (!(member instanceof BeltTileEntity)) return unavailable();
+                BeltTileEntity belt = (BeltTileEntity) member;
+                if (belt.getController() == null || !level.hasChunkAt(belt.getController())) return unavailable();
+                BeltTileEntity controller = belt.getControllerTE();
+                return controller != null && !controller.isRemoved() && controller.isController()
+                        && belt.index >= 0 && belt.index < controller.beltLength
+                        ? Observations.rate(controller, belt.index) : unavailable();
+            case MECHANICAL_PROCESSING_METER:
+                return member instanceof MechanicalPressTileEntity ? Observations.rate(member, 0) : unavailable();
+            case PRESS_CYCLE_GAUGE:
+                if (!(member instanceof MechanicalPressTileEntity)) return unavailable();
+                MechanicalPressTileEntity press = (MechanicalPressTileEntity) member;
+                return Reading.of(press.running ? Math.min(Math.abs(press.runningTicks), 240) : 0);
+            case PUMP_FLOW_METER:
+                return member instanceof PumpTileEntity ? PumpDelivery.rate(level, (PumpTileEntity) member) : unavailable();
+            case PUMP_PRESSURE_GAUGE:
+                return member instanceof PumpTileEntity ? Reading.of(Math.abs(member.getSpeed())) : unavailable();
+            default: return kinetics(member);
+        }
+    }
+
+    private Reading kinetics(KineticTileEntity member) {
+        if (this == PRECISION_TACHOMETER) return Reading.of(member.getSpeed());
+        if (!member.hasNetwork() || member.networkDirty) return unavailable();
+        Map<Long, KineticNetwork> space = NetworkIndex.machinometry$networks().get(member.getLevel());
+        KineticNetwork network = space == null ? null : space.get(member.network);
+        if (network == null || !network.members.containsKey(member)) return unavailable();
+        if (this == NETWORK_ACTIVITY_GAUGE) return Reading.of(member.getSpeed() == 0 ? 0 : network.members.size());
+        if (!IRotate.StressImpact.isEnabled()) return unavailable();
+        KineticSnapshot state = (KineticSnapshot) member;
+        switch (this) {
+            case STRESS_LOAD_GAUGE: return Reading.of(state.machinometry$stress(), state.machinometry$capacity());
+            case STRESS_CAPACITY_GAUGE: return Reading.of(Math.max(0, state.machinometry$capacity()
+                    - state.machinometry$stress()), state.machinometry$capacity());
+            case KINETIC_LOAD_METER: return Reading.of(network.getActualStressOf(member));
+            case OVERSTRESS_INDICATOR: return Reading.of(member.isOverStressed() ? 1 : 0);
+            case GENERATOR_OUTPUT_METER: return network.sources.containsKey(member)
+                    ? Reading.of(network.getActualCapacityOf(member)) : unavailable();
+            default: return unavailable();
+        }
+    }
+
+}

@@ -1,0 +1,19 @@
+# Machinometry for Create 0.3.2g
+
+Install Forge 36.2.42 for Minecraft 1.16.5, Machinometry 0.1.0, [Create 0.3.2g](https://www.curseforge.com/minecraft/mc-mods/create/files/3536025) and [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459). Flywheel labels all compatible 1.16 builds beta. This port uses the final 1.16 build. No later Create features are required.
+
+## The fourteen dials
+
+- Attach a Precision Tachometer to read signed RPM and a Machine Uptime Meter to see how often a machine has rotated during the last 200 uninterrupted ticks.
+- Stress Load Gauge reports demand and generated capacity in SU. Stress Capacity Gauge shows remaining headroom. Kinetic Load Meter and Generator Output Meter measure the target’s contribution. Overstress Indicator follows Create’s overload flag. Network Activity Gauge shows the loaded member count while the target rotates.
+- Belt Throughput Meter measures items crossing the middle of the observed belt segment. Press Cycle Gauge shows current press travel in Create’s cycle units. Mechanical Processing Meter counts finished press cycles, regardless of the stack size.
+- Pump Pressure Gauge shows the pump’s source pressure. Pump Flow Meter measures accepted output from the network originating on the intake face. Place it directly against a pump drawing from a source. A network owned by an upstream pipe will give no reading. Fluid Tank Gauge measures finite controller contents in mB.
+- Steam boiler, powered shaft, factory panels, stock links, packages and railway cargo from later Create releases are absent in this generation.
+
+Wear Engineer’s Goggles to inspect the gauge. Hold the Ponder key over a Precision Tachometer or Stress Load Gauge in inventory for a guided demonstration.
+
+## Verification
+
+Compile against the pinned CurseForge releases using JDK 17 with a JDK 8 toolchain available. The ForgeGradle development run remaps the upstream refmaps. From the repository root run `./gradlew --no-daemon -p platforms/forge-1.16.5 test build`. The optional `-Psmoke runClient` fixture creates a disposable world, starts a creative motor and shaft, reads signed rotation and capacity and checks disconnected behavior. Require `MACHINOMETRY_CREATE_1165_KINETICS_PASS` and a clean process exit.
+
+The adapters follow [Create source at the release build](https://github.com/Creators-of-Create/Create/tree/dfe2f41b59d91bd9bbf11fb6bca7b260dc1c47fe) and [Flywheel 0.2.5](https://github.com/Jozufozu/Flywheel/tree/b725f2e53e3aa2252fa9635a251712f1380769c0). The press hook observes the transition to finished in the mapped and production tick methods. The flow hook wraps only the destination fill call and records the executed return value. Belt observations cover normal movement and processing holds. All three rates exclude partial first and current ticks.

@@ -4,6 +4,6 @@ Give each production line its own instruments. Read exact signed RPM with Engine
 
 Use a comparator for analog output or set a warning threshold directly on the gauge. Two Ponder lessons demonstrate how to mount the kinetic instruments.
 
-Requires **Machinometry** and **Create** on both sides. Install versions for the same Minecraft release and loader. For Fabric, use Create Fabric and Fabric API.
+Requires **Machinometry** and **Create** on both sides. Install versions for the same Minecraft release and loader. For Fabric, use Create Fabric and Fabric API. On Forge 1.16.5, install Create 0.3.2g and Flywheel 0.2.5. That edition offers fourteen instruments for kinetics, belts, presses, tanks and pumps. Steam and package monitoring require Create 6.
 
 [Instrument guide](https://github.com/UpperMoon0/Machinometry-Create/blob/main/GUIDE.md) · [Compatibility](https://github.com/UpperMoon0/Machinometry-Create/blob/main/COMPATIBILITY.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)

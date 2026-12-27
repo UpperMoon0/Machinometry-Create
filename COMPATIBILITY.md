@@ -7,18 +7,20 @@ These are pre-release build candidates. Full gameplay acceptance remains open on
 | 1.21.1 | NeoForge 21.1.240 | 21 | 6.0.10 | [Release tag](https://github.com/Creators-of-Create/Create/tree/mc1.21.1-6.0.10), [binary](https://modrinth.com/mod/create/version/UjX6dr61), Maven 6.0.10-280 |
 | 1.20.1 | Forge 47.3.12 | 17 | 6.0.8 | [Release tag](https://github.com/Creators-of-Create/Create/tree/mc1.20.1-6.0.8), [binary](https://modrinth.com/mod/create/version/8amzvn9x), Maven 6.0.8-289 |
 | 1.20.1 | Fabric Loader 0.17.2, Fabric API 0.92.6+1.20.1 | 17 | 6.0.8.1+build.1744 | [Release source](https://github.com/Fabricators-of-Create/Create/tree/4c3fe779d135d592548e4cb09da04d742d2637b7), [binary](https://modrinth.com/mod/create-fabric/version/HAqwA6X1) |
+| 1.16.5 | Forge 36.2.42 | 8 | 0.3.2g | [Create source](https://github.com/Creators-of-Create/Create/tree/dfe2f41b59d91bd9bbf11fb6bca7b260dc1c47fe), [Create binary](https://www.curseforge.com/minecraft/mc-mods/create/files/3536025), [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459) |
 
-All candidates use Machinometry 0.1.0. The Create binaries were checked against the SHA-512 digests in the [official](https://api.modrinth.com/v2/project/create/version) and [Fabric](https://api.modrinth.com/v2/project/create-fabric/version) version feeds. The add-on observes the published machine state. No Create, Ponder or Flywheel assets are redistributed.
+All candidates use Machinometry 0.1.0. The Create 6 binaries were checked against the SHA-512 digests in the [official](https://api.modrinth.com/v2/project/create/version) and [Fabric](https://api.modrinth.com/v2/project/create-fabric/version) version feeds. The add-on observes the published machine state. No Create, Ponder or Flywheel assets are redistributed.
 
 ## Other targets
 
-- Forge 1.12.2 has an [unofficial backport](https://github.com/Siepert123/create-legacy) with a different TileEntityKinetic API. Its rewrite uses a separate network implementation. There is no matching Machinometry target.
-- Forge 1.16.5 has [Create 0.3.2g source](https://github.com/Creators-of-Create/Create/tree/mc1.16/dev). That generation uses KineticTileEntity and predates the current logistics systems. There is no matching Machinometry target.
+- Forge 1.12.2 has [Create Legacy 0.2.0a](https://modrinth.com/mod/create-legacy/version/FLd6AfVl), an unofficial backport. Its [rewrite](https://github.com/Siepert123/create-legacy/tree/rewrite) also has a distinct kinetic network implementation. Machinometry has a foundation candidate for this version, but the integration has no verified adapter for either generation.
 - Fabric 1.21.1 has a development branch but no matching stable release in the Fabric port’s release feed.
 - No matching Create release for Minecraft 26.1.2 or 26.2 was found in either release feed.
 - [Create Tiers](https://github.com/UpperMoon0/Create-Tiers) modifies network stress and [Create Horse Power CE](https://github.com/UpperMoon0/CreateHorsePower-CE) provides generators. Neither is required. Compatibility remains unverified.
 
 ## Verification
+
+The [Forge 1.16.5 build](platforms/forge-1.16.5/README.md) includes fourteen instruments. Create 0.3.2g requires a separate Flywheel installation. The compatible 1.16 builds of Flywheel carry a beta label. The pinned release files have SHA-256 digests `0384551c6a508d9a76fba101ca309c62419ee020d3fd57d5981a5b8411f0b6d4` for Create and `205f91f02310246bd4db8e361ba5da3c44cb922479de45da940553088e952dc2` for Flywheel. Six window and uptime tests passed. In an integrated client, a powered mechanical press converted an iron ingot to a sheet. The fixture verified 16 RPM, positive stress demand and capacity, a single completed cycle, a return to idle and the disappearance of the shaft reading after removal. The packaged JAR contains matching recipes, loot tables, blockstates and block and item models for all fourteen instruments.
 
 Five required machine tests passed on Forge 1.20.1 and NeoForge 1.21.1 with the pinned Create releases. NeoForge additionally passed the factory test. Fabric 1.20.1 built a remapped JAR and passed the window tests and nested transfer transaction tests. These results cover the sampled mechanics with a local Machinometry 0.1.0 candidate. They do not validate every interaction, optional mod or model.
 

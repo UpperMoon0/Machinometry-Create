@@ -2,6 +2,10 @@
 
 The sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
 
+## Which instruments fit my factory?
+
+On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, both press instruments, the Fluid Tank Gauge and both pump instruments round out the fourteen-device catalogue. Create 6 adds the factory panel, package, railway, boiler and engine instruments.
+
 ## Kinetic machinery
 
 | Instrument | Place against | Reading |

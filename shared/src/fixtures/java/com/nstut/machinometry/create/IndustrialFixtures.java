@@ -3,6 +3,7 @@ package com.nstut.machinometry.create;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
 import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
 import com.simibubi.create.content.contraptions.mounted.MountedContraption;
@@ -31,15 +32,21 @@ final class IndustrialFixtures {
     static void portableCargo(GameTestHelper helper, Consumer<PortableItemInterfaceBlockEntity> transfer) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
-        var barrel = pos.east();
+        var assembler = pos.east();
         level.setBlockAndUpdate(pos, AllBlocks.PORTABLE_STORAGE_INTERFACE.getDefaultState());
-        level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(assembler.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(assembler, AllBlocks.CART_ASSEMBLER.getDefaultState());
+        level.setBlockAndUpdate(assembler.above(), Blocks.BARREL.defaultBlockState());
         var port = (PortableItemInterfaceBlockEntity) level.getBlockEntity(pos);
         helper.runAfterDelay(5, () -> Gauge.RAILWAY_CARGO_METER.sample(level, port));
         helper.runAfterDelay(30, () -> {
             var cart = new MountedContraption();
-            cart.getStorage().addBlock(level, level.getBlockState(barrel), barrel, BlockPos.ZERO,
-                    level.getBlockEntity(barrel));
+            try {
+                helper.assertTrue(cart.assemble(level, assembler), "Failed to mount barrel");
+            } catch (AssemblyException failure) {
+                throw new IllegalStateException("Cart assembly failed", failure);
+            }
+            cart.removeBlocksFromWorld(level, BlockPos.ZERO);
             OrientedContraptionEntity.create(level, cart, Direction.NORTH);
             port.startTransferringTo(cart, 1);
         });

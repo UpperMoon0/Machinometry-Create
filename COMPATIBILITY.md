@@ -26,7 +26,7 @@ The platform builds use Gradle 8.14.3. Run `./gradlew -p platforms/neoforge-1.21
 
 Run `./gradlew -p platforms/fabric-1.20.1 -PgameTests runGameTest` for the Fabric pump fixture. This test mod is separate from the distributed add-on. A powered pump transfers water between tanks. An aborted source fill must leave the tank empty. Once flow stabilizes, the physical meter must match the receiving tank’s growth in droplets over 20 ticks.
 
-The Fabric fixture passed on the candidate with the pinned Create Fabric build. The same server also registered Create’s own tests. **59 of 61 tests passed.** Create’s `TestItems.attributeFilters` did not find the expected brass block and `TestFluids.thresholdSwitch` still saw a lit lamp after draining. The cause has not been isolated. The full Fabric task remains failing.
+The Fabric fixture passed on the candidate with the pinned Create Fabric build. The same server also registered Create’s own tests. **59 of 61 tests passed.** Create’s `TestItems.attributeFilters` did not find the expected brass block and `TestFluids.thresholdSwitch` still saw a lit lamp after draining. Both failures reproduced in a two-test control without Machinometry or its add-on. The separate add-on pump fixture passed alone. The underlying cause remains open and the full Fabric task still fails.
 
 The pump meter observes FluidNetwork destination fills only at an inbound source endpoint. Forge and NeoForge count the return value of executed fills. Fabric registers a success callback with the inserting transaction. A network change requires a new sampling window.
 

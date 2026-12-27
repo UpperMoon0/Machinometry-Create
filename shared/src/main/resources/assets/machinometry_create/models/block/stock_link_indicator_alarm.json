@@ -1,1 +1,1 @@
-{"parent":"machinometry_create:block/stock_link_indicator","textures":{"lamp":"minecraft:block/redstone_block"}}
+{"parent":"machinometry_create:block/stock_link_indicator","textures":{"lamp":"machinometry_create:block/workshop/alert"}}

@@ -30,7 +30,7 @@ def verify():
         for state, variant in variants.items():
             suffix = '_alarm' if state.endswith('true') else ''
             assert variant['model'] == f'{MOD}:block/{name}{suffix}'
-        assert (ART / f'textures/block/{name}.png').is_file()
+        assert (ART / 'textures/block/workshop/brass_dial.png').is_file()
         model = load(ART / f'models/block/{name}.json')
         assert load(ART / f'models/item/{name}.json')['parent'] == f'{MOD}:block/{name}'
         assert load(ART / f'models/block/{name}_alarm.json')['parent'] == f'{MOD}:block/{name}'

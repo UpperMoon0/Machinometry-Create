@@ -30,7 +30,7 @@ public final class Scenes implements PonderPlugin {
                 "Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.");
         scene(helper, Gauge.STRESS_LOAD_GAUGE, "Watching network load", "512", "2048", "2048",
                 "Attach a stress gauge to a network member. The dial compares demand with generated capacity.",
-                "Sneak and use the gauge to set its warning threshold. The red lamp signals the limit.");
+                "Sneak and use the gauge to set its warning threshold. The top window turns yellow at the limit.");
         scene(helper, Gauge.MECHANICAL_PROCESSING_METER, "Counting completed recipes", "0", "1", "0",
                 "Mount the meter against a millstone, mechanical mixer or press. Let it observe for a second.",
                 "Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.");

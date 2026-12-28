@@ -123,7 +123,7 @@ for name, source, header, first, second in [
          'Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.'),
         ('stress_load_gauge', 'shaft', 'Watching network load',
          'Attach a stress gauge to a network member. The dial compares demand with generated capacity.',
-         'Sneak and use the gauge to set its warning threshold. The red lamp signals the limit.'),
+         'Sneak and use the gauge to set its warning threshold. The top window turns yellow at the limit.'),
         ('mechanical_processing_meter', 'millstone', 'Counting completed recipes',
          'Mount the meter against a millstone, mechanical mixer or press. Let it observe for a second.',
          'Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.'),

@@ -4,7 +4,7 @@ This edition is for the unofficial [Create Legacy 0.2.0a](https://modrinth.com/m
 
 ## Instruments
 
-Fit a Speedometer or Stressometer between two glass panes in the crafting grid. Place an iron ingot above it and the component in the last column below. Place the finished instrument directly against the monitored block. Equip Engineer’s Goggles for a numeric reading, or use an empty hand to inspect the recent mean. Sneak and use to cycle the alarm threshold.
+Fit a Speedometer or Stressometer between two glass panes in the crafting grid. Place an iron ingot above it and the component in the last column below. Place the finished instrument directly against the monitored block. Equip Engineer’s Goggles for a numeric reading. Right-click the dial with an empty hand to open settings and choose an alarm threshold.
 
 | Instrument | Mount on | Reading | Core | Component |
 | --- | --- | --- | --- | --- |

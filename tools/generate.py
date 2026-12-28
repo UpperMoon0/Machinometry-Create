@@ -137,7 +137,8 @@ def structure(instrument, assets, display):
         place(x+1, 'minecraft:barrel', y=1, z=z, facing='north')
 
     bearing = {'clamp': 'x'} if instrument in SHAFTS | PIPES else {}
-    place(3, MOD+':'+instrument, z=2, facing='north', powered='false', **bearing)
+    probe = compound('nbt', tag(8, 'id', string('machinometry:probe')))
+    place(3, MOD+':'+instrument, z=2, facing='north', powered='false', nbt=probe, **bearing)
     if display:
         # A north-facing row has its controller at the east end. Drive the west
         # tile from underneath, with the motor one block in front of its cog.
@@ -249,70 +250,70 @@ def structure(instrument, assets, display):
 LESSONS = {
     'precision_tachometer': ('Checking shaft direction',
         'Clip the tachometer across the shaft. Keep both ends free to transmit rotation.',
-        'Reverse the motor. Goggles show signed RPM while the needle follows the magnitude.'),
+        'Example — Reverse the motor. At -128 RPM the needle sits halfway up the 256 RPM scale. Goggles show the sign.'),
     'stress_load_gauge': ('Watching network stress',
         'Mount the load gauge on the shaft feeding the press. It reads the entire kinetic network.',
-        'The needle compares stress demand in SU with generated capacity. A full dial leaves no margin.'),
+        'Example — With 1536 SU in use out of 2048 SU, the needle shows 75%% load. A full dial leaves no margin.'),
     'stress_capacity_gauge': ('Finding shortfalls in stress reserve',
         'Clip the reserve gauge onto a driven shaft to check how much stress capacity is still free.',
-        'A brief load spike lowers the minimum reserve for ten seconds, even after demand falls.'),
+        'Example — A spike leaves 512 SU free out of 2048 SU. The gauge remembers this 25%% minimum for ten seconds.'),
     'kinetic_load_meter': ('Isolating the load of one press',
         'Attach the meter to the press housing. Leave its shaft connected to the motor.',
-        'The meter reports this press’s stress impact in SU. Changing its speed changes its load.'),
+        'Example — Doubling the press speed doubles its load from 512 SU to 1024 SU. This meter counts only the press.'),
     'overstress_indicator': ('Detecting an overstressed drive',
         'Fit the trip relay to a shaft on the network you want to protect.',
-        'When demand exceeds capacity, the drive stalls and the relay trips. A normal stop leaves it clear.'),
+        'Example — Excess demand stalls the drive. The relay reads 1 when tripped and 0 during a normal stop.'),
     'generator_output_meter': ('Measuring one generator’s contribution',
         'Mount the meter on the motor housing, away from its output shaft.',
-        'Read the capacity this source contributes in SU. Other generators contribute separately.'),
+        'Example — A motor configured for 32 SU per RPM contributes 4096 SU at 128 RPM.'),
     'network_activity_gauge': ('Counting rotating network members',
         'Clamp the gauge to a shaft in the drive you want to watch.',
-        'A rotating drive reports its network member count. When rotation stops the count drops to zero.'),
+        'Example — The spinning drive has 5 members. Stop the drive and the count drops to 0 members.'),
     'belt_throughput_meter': ('Counting items on one belt segment',
         'Place the meter beside a straight belt segment between the feed and collection points.',
-        'Count items crossing this segment per second. A stack contributes its item count.'),
+        'Example — A stack of 32 items crosses this segment in one second. The meter shows 32 items/s.'),
     'press_cycle_gauge': ('Following a press stroke',
         'Mount the gauge against the press above its depot. Keep the working space below clear.',
-        'The reading follows progress in cycle ticks and returns to zero when the press is idle.'),
+        'Example — At 120 ticks the press is halfway through its 240-tick cycle. The gauge returns to zero at idle.'),
     'mechanical_processing_meter': ('Counting completed milling recipes',
         'Feed the driven millstone through a hopper and attach the meter to its side.',
-        'Each finished milling recipe adds one cycle to the last second. An idle millstone counts none.'),
+        'Example — One milling recipe finished in the last second. The meter shows 1 cycle/s, then zero after an idle second.'),
     'pump_flow_meter': ('Measuring delivered fluid',
         'Clamp onto the straight pipe between the pump and receiving tank. Keep this run unbranched.',
-        'The meter counts fluid accepted at the destination per second. A full tank rejects new deliveries.'),
+        'Example — The tank accepts 1000 mB/s (81000 droplets/s). A full tank rejects new deliveries.'),
     'pump_pressure_gauge': ('Checking discharge pressure',
         'Clip the pressure gauge to the straight outlet pipe after the mechanical pump.',
-        'This reads outward pipe pressure. Pressure can remain even when the receiving tank is full.'),
+        'Example — The outlet shows 128 pressure units. Pipe pressure can remain even when the receiving tank is full.'),
     'fluid_tank_gauge': ('Checking a tank’s fill level',
         'Attach the gauge to a storage tank connected to the pump outlet.',
-        'Compare the stored amount with tank capacity. Filling this tank raises the needle toward full scale.'),
+        'Example — The tank holds 6000 mB (486000 droplets) of its 8000 mB capacity. The needle shows 75%% full.'),
     'boiler_water_gauge': ('Checking the boiler water feed',
         'Place the gauge on a boiler tank supplied by a driven mechanical pump.',
-        'Watch the water supplied per tick. A weak water feed can limit the boiler even with hot burners.'),
+        'Example — The pump supplies 10 mB/t (810 droplets/t). Too little water limits output even with hot burners.'),
     'boiler_heat_gauge': ('Reading burner heat under a boiler',
         'Fuel the burners beneath a boiler and mount the heat gauge against a tank block.',
-        'The dial shows Create heat levels. Fueling more burners raises the available heat.'),
+        'Example — Four fueled burners supply 4 heat units. The dial measures heat available to the boiler.'),
     'boiler_level_gauge': ('Finding the effective boiler level',
         'Mount the level gauge on a heated tank with a water supply and an attached steam engine.',
-        'Size, heat and water each limit output. Four tank blocks support one level in this example.'),
+        'Example — Four tank blocks and 10 mB/t of water support level 1. More heat alone cannot raise that limit.'),
     'engine_efficiency_meter': ('Checking steam engine efficiency',
         'Attach the meter to the boiler feeding this engine. The powered shaft sits two blocks above the engine.',
-        'The reading shows the share of full output available to each engine. Extra engines can dilute it.'),
+        'Example — One engine gets 100%% of its rated output. Sharing the steam with more engines can lower that share.'),
     'factory_status_gauge': ('Checking factory stock targets',
         'Attach the gauge to a Factory Gauge with active stock panels on the Packager’s network.',
-        'Each satisfied panel adds one. When a panel is waiting for its network the reading is unavailable.'),
+        'Example — With 3 satisfied panels out of 4, the dial shows 75%%. A panel waiting for its network blocks the reading.'),
     'stock_link_indicator': ('Spotting panels waiting for stock links',
         'Mount the indicator on the Factory Gauge. Its panels use the Stock Link on the Packager.',
-        'The dial counts panels waiting for their network. Low stock alone does not mean a lost link.'),
+        'Example — The count falls from 3 waiting panels to 0 when the link recovers. Low stock alone does not count.'),
     'package_logistics_meter': ('Counting packages at a Packager',
         'Mount the meter on the Packager connected to storage. Keep the output hopper clear.',
-        'The reading counts completed package operations per second, independent of the contents of each box.'),
+        'Example — One completed package in the last second gives 1 box/s, regardless of the contents.'),
     'railway_cargo_meter': ('Counting cargo handoffs',
         'Face two Portable Storage Interfaces across a one-block gap. Attach the meter to the stationary side.',
-        'While docked, each successful transfer counts as one operation, regardless of stack size.'),
+        'Example — Three successful transfers while docked give 3 ops/s. Each transfer counts once regardless of stack size.'),
     'machine_uptime_meter': ('Timing shaft uptime',
         'Clamp the uptime meter onto a running shaft. It watches rotation over the last ten seconds.',
-        'Stop a continuously running shaft for five seconds and its uptime falls to half scale.'),
+        'Example — Stop the shaft for five seconds. Uptime falls from 100%% to 50%% over the ten-second window.'),
 }
 
 DISPLAY_STEPS = [
@@ -336,12 +337,15 @@ for name, *_ in DIALS:
     lesson = {prefix+'header': title, prefix+'text_1': first, prefix+'text_2': second}
     lang.update(lesson)
     for i, message in enumerate(DISPLAY_STEPS, 3):
+        if i == 6 and name in ('pump_flow_meter', 'fluid_tank_gauge', 'boiler_water_gauge'):
+            message = 'The board follows the reading. Here “dr” stands for droplets on Fabric. Redstone power pauses the link.'
         lang[prefix+f'text_{i}'] = message
     structure(name, ART, True)
     if name in legacy_names:
         assets = legacy_root / 'assets' / MOD
         structure(name, assets, False)
         legacy_lang.update(lesson)
+        legacy_lang[prefix+'text_2'] = re.sub(r' \(\d+ droplets[^)]*\)', '', second)
         key = 'block.'+MOD+'.'+name
         legacy_lang[key] = lang[key]
 lang[MOD+'.display_source.instrument_reading'] = 'Instrument Reading'

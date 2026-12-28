@@ -28,14 +28,14 @@ There are three Stressometer upgrades. Use the **Stress Load Gauge** for an earl
 
 1. On 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
 2. Face the dial outward. On a shaft or straight pipe, attach it to the side and keep both ends open. On a belt, choose the exact segment you want to measure.
-3. Wear Engineer’s Goggles to read the current value or use the dial to inspect its recent average. Sneak and use to cycle the alarm threshold. A comparator reports the dial position.
+3. Wear Engineer’s Goggles to read the current value. Right-click the dial with an empty hand to open settings and choose an alarm threshold. A comparator reports the dial position.
 4. On 1.16.5 and newer, hover over a dial and hold the Ponder key to see where it fits on the machine.
 
 ### Display Boards
 
 With Machinometry: Create and Create 6 on Minecraft 1.20.1 or 1.21.1, you can show a reading from any Machinometry instrument on a Display Board.
 
-1. Mount the gauge on its machine and check the reading with an empty hand.
+1. Mount the gauge on its machine and check that the needle is visible.
 2. Assemble a Display Board and drive it with a spinning cogwheel.
 3. Hold a Display Link and right-click the board to select the destination.
 4. Without sneaking, place the link on a free face of the gauge. Open the link, choose **Instrument Reading**, select a row and confirm.

@@ -91,6 +91,7 @@ def verify_lesson(scene, display):
     dial = dials[3, 2, 2]
     assert dial['Name'] == MOD + ':' + instrument, (scene, dial)
     assert dial['Properties']['facing'] == 'north'
+    assert dial['nbt'] == {'id': 'machinometry:probe'}, scene
     if instrument in SHAFTS | PIPES:
         assert dial['Properties']['clamp'] == 'x'
     if display:
@@ -214,6 +215,10 @@ def verify():
         assert {item.lower() for item in registered} == set(scenes) == lesson_ids
         assert 'helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path,' in registration
         assert 'COMPASS' not in registration
+        assert 'probe.setPonderReading(example)' in registration
+        for gauge, value in re.findall(r'scene\(helper, Gauge\.([A-Z_]+), [^,]+, (-?\d+)', registration):
+            caption = messages[f'{MOD}.ponder.{gauge.lower()}.text_2']
+            assert caption.startswith('Example') and re.search(rf'(?<!\d){value}(?!\d)', caption), caption
         assert ('setDisplayBoardText' in registration) == modern
         assert ('DISPLAY_LINK' in registration) == modern
         if modern:

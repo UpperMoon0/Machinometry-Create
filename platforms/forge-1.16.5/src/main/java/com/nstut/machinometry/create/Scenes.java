@@ -2,8 +2,10 @@ package com.nstut.machinometry.create;
 
 import net.minecraft.client.resources.I18n;
 import com.nstut.machinometry.api.ProbeBlockEntity;
+import com.nstut.machinometry.api.Reading;
 import com.simibubi.create.foundation.ponder.PonderRegistrationHelper;
 import com.simibubi.create.foundation.ponder.Selection;
+import net.minecraft.util.math.BlockPos;
 import com.simibubi.create.foundation.ponder.SceneBuilder;
 import net.minecraft.util.Direction;
 import net.minecraftforge.api.distmarker.Dist;
@@ -36,25 +38,40 @@ public final class Scenes {
         scene(helper, Gauge.MACHINE_UPTIME_METER, 100, 50, 0);
     }
 
-    private static void reading(SceneBuilder scene, Selection dials, String value, String capacity) {
-        // Ponder pauses the world clock used by needle interpolation. Reset and
-        // apply the full client reading in the same scene tick to snap to each step.
-        scene.world.modifyTileNBT(dials, ProbeBlockEntity.class,
-                tag -> tag.putBoolean("Available", false));
-        scene.world.modifyTileNBT(dials, ProbeBlockEntity.class, tag -> {
-            tag.putBoolean("Available", true);
-            tag.putString("Value", value);
-            tag.putString("Capacity", capacity);
-        });
+    // Early 0.1.0 candidates only accepted the client NBT representation.
+    private static final boolean DIRECT_READING = supportsDirectReading();
+
+    private static boolean supportsDirectReading() {
+        try {
+            ProbeBlockEntity.class.getMethod("setPonderReading", Reading.class);
+            return true;
+        } catch (NoSuchMethodException olderFoundation) {
+            return false;
+        }
+    }
+
+    private static void reading(SceneBuilder scene, BlockPos dial, Selection selection, Reading example) {
+        if (!DIRECT_READING) {
+            // Reset interpolation before applying a value on Ponder's paused clock.
+            scene.world.modifyTileNBT(selection, ProbeBlockEntity.class, tag -> tag.putBoolean("Available", false));
+            scene.world.modifyTileNBT(selection, ProbeBlockEntity.class, tag -> {
+                tag.putBoolean("Available", true);
+                tag.putString("Value", example.value().toPlainString());
+                tag.putString("Capacity", example.capacity().toPlainString());
+            });
+            return;
+        }
+        scene.world.modifyTileEntity(dial, ProbeBlockEntity.class,
+                probe -> probe.setPonderReading(example));
     }
 
     private static void scene(PonderRegistrationHelper helper, Gauge gauge,
                               int initial, int next, int scale) {
         helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (scene, util) -> {
             String key = Gauge.ID + ".ponder." + gauge.path + ".";
-            String start = Integer.toString(initial);
-            String end = Integer.toString(next);
-            String capacity = Integer.toString(scale);
+            Reading start = Reading.of(initial, scale);
+            Reading end = Reading.of(next, scale);
+            BlockPos probe = util.grid.at(3, 2, 2);
             Selection machine = util.select.fromTo(0, 1, 3, 6, 5, 6);
             Selection dial = util.select.position(3, 2, 2);
             scene.title(gauge.path, I18n.get(key + "header"));
@@ -66,12 +83,12 @@ public final class Scenes {
             scene.world.setKineticSpeed(machine, 64);
             scene.idle(20);
             scene.world.showSection(dial, Direction.SOUTH);
-            reading(scene, dial, start, capacity);
+            reading(scene, probe, dial, start);
             scene.idle(20);
             scene.overlay.showText(90).text(I18n.get(key + "text_1"))
                     .pointAt(util.vector.topOf(3, 2, 3));
             scene.idle(94);
-            scene.overlay.showText(105).text(I18n.get(key + "text_2"))
+            scene.overlay.showText(gauge == Gauge.MACHINE_UPTIME_METER ? 155 : 105).text(I18n.get(key + "text_2"))
                     .pointAt(util.vector.topOf(3, 2, 2));
             scene.idle(14);
             if (gauge == Gauge.PRECISION_TACHOMETER) {
@@ -81,7 +98,7 @@ public final class Scenes {
                 scene.world.setKineticSpeed(machine, 0);
                 for (int seconds = 1; seconds <= 5; seconds++) {
                     scene.idle(20);
-                    reading(scene, dial, Integer.toString(100 - seconds * 10), capacity);
+                    reading(scene, probe, dial, Reading.of(100 - seconds * 10));
                 }
             } else if (gauge == Gauge.OVERSTRESS_INDICATOR || gauge == Gauge.NETWORK_ACTIVITY_GAUGE) {
                 scene.world.setKineticSpeed(machine, 0);
@@ -89,10 +106,10 @@ public final class Scenes {
                     || gauge == Gauge.PUMP_PRESSURE_GAUGE) {
                 scene.world.setKineticSpeed(machine, 128);
             }
-            reading(scene, dial, end, capacity);
+            reading(scene, probe, dial, end);
             if (gauge == Gauge.PRESS_CYCLE_GAUGE || gauge == Gauge.MECHANICAL_PROCESSING_METER) {
-                scene.idle(20);
-                reading(scene, dial, start, capacity);
+                scene.idle(90);
+                reading(scene, probe, dial, start);
             }
             scene.idle(98);
             scene.markAsFinished();

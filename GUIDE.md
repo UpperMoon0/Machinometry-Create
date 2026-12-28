@@ -1,6 +1,6 @@
 # Reading the instruments
 
-In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime and reserve).
+In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime, stress reserve, press cycles and overloads). Forge 1.12.2 also samples belt throughput and mechanical processing every tick.
 
 ## Keep the line connected
 

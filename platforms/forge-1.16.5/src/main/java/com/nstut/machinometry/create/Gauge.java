@@ -64,7 +64,8 @@ public enum Gauge {
 
     ProbeBlock block() {
         return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
-                this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE ? 1 : 10);
+                this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
+                || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
     }
 
     Reading sample(ServerWorld level, TileEntity target) {

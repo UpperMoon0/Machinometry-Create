@@ -63,6 +63,7 @@ enum Dial {
 
     ProbeBlock create() {
         int interval = this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
+                || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR
                 || this == BELT_THROUGHPUT_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
         if (this == PRECISION_TACHOMETER || this == NETWORK_ACTIVITY_GAUGE || this == MACHINE_UPTIME_METER)
             return new ShaftMount(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);

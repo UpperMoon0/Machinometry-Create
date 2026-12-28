@@ -11,6 +11,7 @@ import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.material.Fluids;
@@ -86,13 +87,28 @@ public final class KineticGameTests {
                 .setValue(BlockStateProperties.FACING, Direction.EAST));
         level.setBlockAndUpdate(shaft, AllBlocks.SHAFT.getDefaultState()
                 .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        var relay = level.getBlockEntity(shaft);
+        helper.assertTrue(gauge.getStateForPlacement(new DirectionalPlaceContext(level, shaft.east(),
+                Direction.WEST, new ItemStack(gauge), Direction.EAST)) == null,
+                "Gauge must not cap the shaft output");
         level.setBlockAndUpdate(shaft.east(), AllBlocks.MECHANICAL_PRESS.getDefaultState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
-        level.setBlockAndUpdate(probe, gauge.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
+        var mounted = gauge.getStateForPlacement(new DirectionalPlaceContext(level, probe,
+                Direction.SOUTH, new ItemStack(gauge), Direction.NORTH));
+        helper.assertTrue(mounted != null && mounted.getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                "Side mounting must leave an X bore");
+        level.setBlockAndUpdate(probe, mounted);
+        var upper = shaft.above();
+        level.setBlockAndUpdate(upper, gauge.defaultBlockState().setValue(ProbeBlock.FACING, Direction.UP));
 
         helper.runAfterDelay(30, () -> {
             var machine = (KineticBlockEntity) level.getBlockEntity(shaft);
             var tachometer = (ProbeBlockEntity) level.getBlockEntity(probe);
+            helper.assertTrue(machine == relay && machine.getSpeed() ==
+                    ((KineticBlockEntity) level.getBlockEntity(shaft.east())).getSpeed(),
+                    "Pickup replaced the shaft or interrupted the downstream press");
+            helper.assertTrue(level.getBlockState(upper).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.NONE,
+                    "Two collars overlapped");
             helper.assertTrue(machine.getSpeed() != 0 && tachometer.reading().available()
                     && tachometer.reading().value().floatValue() == machine.getSpeed(), "Wrong live shaft speed");
             var stress = Gauge.STRESS_LOAD_GAUGE.sample(level, machine);
@@ -104,11 +120,60 @@ public final class KineticGameTests {
         helper.runAfterDelay(60, () -> {
             var gaugeEntity = (ProbeBlockEntity) level.getBlockEntity(probe);
             helper.assertTrue(gaugeEntity.reading().value().intValueExact() == -32, "Reversal missed");
+            helper.assertTrue(((KineticBlockEntity) level.getBlockEntity(shaft.east())).getSpeed() == -32,
+                    "Press missed the reversed shaft speed");
+            level.removeBlock(probe, false);
+        });
+        helper.runAfterDelay(65, () -> {
+            helper.assertTrue(level.getBlockState(upper).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                    "Top dial did not inherit the bearing");
+            helper.assertTrue(level.getBlockEntity(shaft) == relay &&
+                    ((KineticBlockEntity) level.getBlockEntity(shaft.east())).getSpeed() == -32,
+                    "Removing the dial broke the drive");
             level.setBlockAndUpdate(shaft, Blocks.STONE.defaultBlockState());
         });
         helper.runAfterDelay(85, () -> {
-            var gaugeEntity = (ProbeBlockEntity) level.getBlockEntity(probe);
+            var gaugeEntity = (ProbeBlockEntity) level.getBlockEntity(upper);
+            helper.assertTrue(level.getBlockState(upper).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.NONE,
+                    "Bearing leaked onto replacement block");
             helper.assertTrue(!gaugeEntity.reading().available(), "Stale reading after machine replacement");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 460)
+    public static void reserveRetainsLowestHeadroom(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var motor = helper.absolutePos(new BlockPos(1, 1, 2));
+        var shaft = motor.east();
+        var probe = shaft.north();
+        var gauge = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(
+                Gauge.ID, Gauge.STRESS_CAPACITY_GAUGE.path));
+        level.setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(shaft, AllBlocks.SHAFT.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        level.setBlockAndUpdate(shaft.east(), AllBlocks.MECHANICAL_PRESS.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        level.setBlockAndUpdate(probe, gauge.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
+        var reserve = (ProbeBlockEntity) level.getBlockEntity(probe);
+        helper.runAfterDelay(30, () -> helper.assertTrue(!reserve.reading().available(), "Premature reserve"));
+        helper.runAfterDelay(220, () -> {
+            var stress = Gauge.STRESS_LOAD_GAUGE.sample(level, level.getBlockEntity(shaft));
+            var spare = stress.capacity().subtract(stress.value());
+            helper.assertTrue(stress.available() && stress.value().signum() > 0 && reserve.reading().available()
+                    && reserve.reading().value().compareTo(spare) == 0, "Missing press load from reserve");
+            level.setBlockAndUpdate(shaft.east(), Blocks.AIR.defaultBlockState());
+        });
+        helper.runAfterDelay(245, () -> {
+            var stress = Gauge.STRESS_LOAD_GAUGE.sample(level, level.getBlockEntity(shaft));
+            helper.assertTrue(stress.available() && stress.value().signum() == 0 && reserve.reading().available()
+                    && reserve.reading().value().compareTo(stress.capacity()) < 0, "Forgot recent load");
+        });
+        helper.runAfterDelay(440, () -> {
+            var stress = Gauge.STRESS_LOAD_GAUGE.sample(level, level.getBlockEntity(shaft));
+            helper.assertTrue(reserve.reading().available() && reserve.reading().value().signum() > 0
+                    && reserve.reading().value().compareTo(stress.capacity()) == 0, "Old press load did not expire");
             helper.succeed();
         });
     }
@@ -190,6 +255,66 @@ public final class KineticGameTests {
                 helper.assertTrue(delivered > 0 && rate.available() && rate.value().intValueExact() == delivered,
                         "Pump " + pump.getSpeed() + " RPM, delivered " + delivered + " mB, gauge " + rate);
                 helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 170)
+    public static void pipeClamps(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var pipe = AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.X);
+        var flowPos = pos.east().north();
+        var pressurePos = pos.west().north();
+        var flow = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Gauge.ID, Gauge.PUMP_FLOW_METER.path));
+        var pressure = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Gauge.ID, Gauge.PUMP_PRESSURE_GAUGE.path));
+        level.setBlockAndUpdate(pos.west(2), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos.east(2), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(pos.west(), pipe);
+        level.setBlockAndUpdate(pos.east(), pipe);
+        level.setBlockAndUpdate(pos.south(), AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        level.setBlockAndUpdate(pos.south().west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(flowPos, flow.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(pressurePos, pressure.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
+        var input = (FluidTankBlockEntity) level.getBlockEntity(pos.west(2));
+        var output = (FluidTankBlockEntity) level.getBlockEntity(pos.east(2));
+        helper.runAfterDelay(10, () -> input.getTankInventory().fill(
+                new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE));
+        helper.runAfterDelay(80, () -> {
+            int before = output.getTankInventory().getFluidAmount();
+            helper.runAfterDelay(20, () -> {
+                int delivered = output.getTankInventory().getFluidAmount() - before;
+                var meter = (ProbeBlockEntity) level.getBlockEntity(flowPos);
+                var gauge = (ProbeBlockEntity) level.getBlockEntity(pressurePos);
+                var pump = (KineticBlockEntity) level.getBlockEntity(pos);
+                var pumpRate = Gauge.PUMP_FLOW_METER.sample(level, pump);
+                helper.assertTrue(delivered > 0 && meter.reading().available()
+                        && meter.reading().value().intValueExact() == delivered
+                        && pumpRate.available() && pumpRate.value().intValueExact() == delivered,
+                        "Pipe delivery " + delivered + ", dial " + meter.reading() + ", pump " + pumpRate);
+                helper.assertTrue(gauge.reading().available() && gauge.reading().value().signum() > 0,
+                        "Expected active pressure on inlet pipe: " + gauge.reading());
+                helper.assertTrue(level.getBlockState(pos.west()).equals(pipe) && level.getBlockState(pos.east()).equals(pipe),
+                        "Clamping changed the pipe connections");
+                helper.assertTrue(level.getBlockState(flowPos).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X
+                                && level.getBlockState(pressurePos).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                        "Clamps did not align with the native east-west pipes");
+                var inlet = com.simibubi.create.content.fluids.FluidPropagator.getPipe(level, pos.west());
+                inlet.getConnection(Direction.WEST).resetNetwork();
+                helper.assertTrue(!Gauge.PUMP_FLOW_METER.sample(level, pump).available(),
+                        "Route rebuild reused deliveries from the previous topology");
+                level.removeBlock(pos.west(), false);
+                helper.runAfterDelay(32, () -> {
+                    helper.assertTrue(level.getBlockState(pressurePos).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.NONE,
+                            "Clamp did not release after pipe removal");
+                    helper.assertTrue(!gauge.reading().available() && !meter.reading().available(),
+                            "Detached source left a stale pipe measurement");
+                    helper.succeed();
+                });
             });
         });
     }

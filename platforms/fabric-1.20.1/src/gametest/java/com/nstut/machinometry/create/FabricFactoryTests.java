@@ -82,18 +82,21 @@ public final class FabricFactoryTests implements FabricGameTest {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(3, 2, 3));
         var meter = BuiltInRegistries.BLOCK.get(new ResourceLocation(Gauge.ID, Gauge.PUMP_FLOW_METER.path));
-        level.setBlockAndUpdate(pos.west(), AllBlocks.FLUID_TANK.getDefaultState());
-        level.setBlockAndUpdate(pos.east(), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos.west(2), AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pos.east(2), AllBlocks.FLUID_TANK.getDefaultState());
         level.setBlockAndUpdate(pos, AllBlocks.MECHANICAL_PUMP.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.EAST));
+        var pipe = AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.X);
+        level.setBlockAndUpdate(pos.west(), pipe);
+        level.setBlockAndUpdate(pos.east(), pipe);
         level.setBlockAndUpdate(pos.south(), AllBlocks.COGWHEEL.getDefaultState()
                 .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
         level.setBlockAndUpdate(pos.south().west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.EAST));
-        level.setBlockAndUpdate(pos.north(), meter.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
+        level.setBlockAndUpdate(pos.east().north(), meter.defaultBlockState().setValue(ProbeBlock.FACING, Direction.NORTH));
         var pump = (KineticBlockEntity) level.getBlockEntity(pos);
-        var input = (FluidTankBlockEntity) level.getBlockEntity(pos.west());
-        var output = (FluidTankBlockEntity) level.getBlockEntity(pos.east());
+        var input = (FluidTankBlockEntity) level.getBlockEntity(pos.west(2));
+        var output = (FluidTankBlockEntity) level.getBlockEntity(pos.east(2));
         helper.runAfterDelay(15, () -> {
             var tank = input.getTankInventory();
             var water = FluidVariant.of(Fluids.WATER);
@@ -111,7 +114,10 @@ public final class FabricFactoryTests implements FabricGameTest {
             long before = output.getTankInventory().getFluidAmount();
             helper.runAfterDelay(20, () -> {
                 long delivered = output.getTankInventory().getFluidAmount() - before;
-                var probe = (ProbeBlockEntity) level.getBlockEntity(pos.north());
+                var probe = (ProbeBlockEntity) level.getBlockEntity(pos.east().north());
+                helper.assertTrue(level.getBlockState(pos.east().north()).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X
+                                && level.getBlockState(pos.east()).equals(pipe),
+                        "Flow meter should wrap the east-west pipe without changing its connections");
                 helper.assertTrue(pump.getSpeed() != 0 && delivered > 0 && probe.reading().available()
                                 && probe.reading().value().longValueExact() == delivered,
                         "Delivered " + delivered + " droplets, dial " + probe.reading());

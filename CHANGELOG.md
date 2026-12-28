@@ -2,6 +2,9 @@
 
 ## 0.0.1 — Unreleased
 
+- Added split collars around bare shafts and straight pipes. The flow meter now follows an unbranched intake and the pressure gauge reads native discharge pressure.
+- The Ten-Second Reserve Gauge remembers the lowest spare SU in the last 200 ticks. It replaces the instantaneous Stress Capacity Gauge while preserving placed blocks and inventory items.
+- The reserve gauge and Overstress Trip Relay now use a Stressometer as their crafting core alongside the existing load gauge upgrade. The Create Legacy edition keeps its port-specific recipes.
 - Added stepped brass dials and walnut casings.
 - Added physical kinetic, processing, steam and logistics instrumentation.
 - The Engine Efficiency Meter can read a Steam Engine directly while it drives its powered shaft.

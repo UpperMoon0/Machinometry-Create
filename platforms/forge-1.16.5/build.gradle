@@ -1,11 +1,13 @@
 plugins { id 'java'; id 'maven-publish'; id 'net.minecraftforge.gradle' version '6.0.43' }
 apply from: '../../shared/common.gradle'
 sourceSets.main.java.setSrcDirs(['src/main/java'])
+sourceSets.main.java.srcDir '../../shared/src/window/java'
 sourceSets.test.java.setSrcDirs(['../../shared/src/test/java'])
 sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 // This release predates boilers, powered shafts, packages and trains.
 def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json' }
 def legacyAssets = fileTree('../../shared/src/main/resources')
+legacyAssets.include 'assets/machinometry_create/models/block/*_clamp*.json'
 legacyAssets.include 'assets/machinometry_create/lang/**', 'assets/machinometry_create/textures/**',
         'assets/machinometry_create/ponder/**'
 catalogue.each { recipe ->

@@ -11,7 +11,6 @@ import com.nstut.machinometry.api.Reading;
 import com.nstut.machinometry.create.mixin.KineticSnapshot;
 import com.nstut.machinometry.create.mixin.NetworkIndex;
 import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
-import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
 import com.simibubi.create.content.fluids.tank.BoilerData;
 import com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
@@ -72,8 +71,8 @@ public enum Gauge {
     }
 
     ProbeBlock block() {
-        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
-                this == MACHINE_UPTIME_METER ? 1 : 10);
+        return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
+                this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE ? 1 : 10);
     }
 
     Reading sample(ServerLevel level, BlockEntity target) {
@@ -105,10 +104,8 @@ public enum Gauge {
                 var cycle = press.getPressingBehaviour();
                 yield Reading.of(cycle.running ? Math.min(cycle.runningTicks, PressingBehaviour.CYCLE) : 0);
             }
-            case PUMP_FLOW_METER -> target instanceof PumpBlockEntity pump
-                    ? PumpDelivery.rate(level, pump) : unavailable();
-            case PUMP_PRESSURE_GAUGE -> target instanceof PumpBlockEntity pump
-                    ? Reading.of(Math.abs(pump.getSpeed())) : unavailable();
+            case PUMP_FLOW_METER -> PumpDelivery.rate(level, target);
+            case PUMP_PRESSURE_GAUGE -> PumpDelivery.pressure(level, target);
             case FACTORY_STATUS_GAUGE, STOCK_LINK_INDICATOR ->
                     target instanceof FactoryPanelBlockEntity panel ? factory(panel) : unavailable();
             case ENGINE_EFFICIENCY_METER -> {
@@ -147,8 +144,8 @@ public enum Gauge {
         KineticSnapshot state = (KineticSnapshot) member;
         return switch (this) {
             case STRESS_LOAD_GAUGE -> Reading.of(state.machinometry$stress(), state.machinometry$capacity());
-            case STRESS_CAPACITY_GAUGE -> Reading.of(Math.max(0, state.machinometry$capacity()
-                    - state.machinometry$stress()), state.machinometry$capacity());
+            case STRESS_CAPACITY_GAUGE -> ReserveWindow.observe(network, member.getLevel().getGameTime(),
+                    state.machinometry$stress(), state.machinometry$capacity());
             case KINETIC_LOAD_METER -> Reading.of(network.getActualStressOf(member));
             case OVERSTRESS_INDICATOR -> Reading.of(member.isOverStressed() ? 1 : 0);
             case GENERATOR_OUTPUT_METER -> network.sources.containsKey(member)

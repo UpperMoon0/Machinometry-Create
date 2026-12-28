@@ -5,6 +5,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from mounts import LEGACY, PIPES, SHAFTS, parts
 
 ROOT = Path(__file__).resolve().parent.parent
 MOD = 'machinometry_create'
@@ -15,7 +16,36 @@ def load(path):
     return json.loads(path.read_text())
 
 
+def recipe_key(name, recipe):
+    ingredients = recipe['key']
+    if name == 'precision_tachometer':
+        assert ingredients['C']['item'] == 'create:speedometer'
+    if name in ('stress_load_gauge', 'stress_capacity_gauge', 'overstress_indicator'):
+        assert ingredients['C']['item'] == 'create:stressometer'
+    cells = [tuple(ingredients[c]['item'] if c != ' ' else '' for c in row) for row in recipe['pattern']]
+    # Shaped recipes also match when mirrored horizontally.
+    return min(tuple(cells), tuple(row[::-1] for row in cells))
+
+
+def verify_mounts():
+    for kind, inset in [('shaft', 3), ('pipe', 4)]:
+        for vertical in [False, True]:
+            model = kind + '_clamp' + ('_vertical' if vertical else '')
+            elements = load(ART / f'models/block/{model}.json')['elements']
+            for element in elements:
+                a, b = element['from'], element['to']
+                assert 16 <= a[2] < b[2] <= 32, (model, element)
+                # Reserve the full bore through both sides of the instrument.
+                cross = 0 if vertical else 1
+                assert (b[cross] <= inset or a[cross] >= 16-inset or
+                        b[2] <= 16+inset or a[2] >= 32-inset), (model, element)
+            for a,b in combinations(elements, 2):
+                assert any(min(i,j) <= max(x,y) for i,j,x,y in
+                           zip(a['to'], b['to'], a['from'], b['from'])), (model, a, b)
+
+
 def verify():
+    verify_mounts()
     gauge = next((ROOT / 'shared/src/main/java').rglob('Gauge.java'))
     names = {constant.lower() for constant in re.findall(r'^    ([A-Z_]+)\(', gauge.read_text(), re.MULTILINE)}
     assert len(names) == 22
@@ -25,11 +55,15 @@ def verify():
                 for face in ('north','south','west','east','up','down') for power in ('true','false')}
     for name in names:
         assert f'block.{MOD}.{name}' in translations
-        variants = load(ART / f'blockstates/{name}.json')['variants']
-        assert set(variants) == expected
-        for state, variant in variants.items():
-            suffix = '_alarm' if state.endswith('true') else ''
-            assert variant['model'] == f'{MOD}:block/{name}{suffix}'
+        definition = load(ART / f'blockstates/{name}.json')
+        if name in SHAFTS | PIPES:
+            assert definition == {'multipart': list(parts(name))}, name
+        else:
+            variants = definition['variants']
+            assert set(variants) == expected
+            for state, variant in variants.items():
+                suffix = '_alarm' if state.endswith('true') else ''
+                assert variant['model'] == f'{MOD}:block/{name}{suffix}'
         assert (ART / 'textures/block/workshop/brass_dial.png').is_file()
         model = load(ART / f'models/block/{name}.json')
         assert load(ART / f'models/item/{name}.json')['parent'] == f'{MOD}:block/{name}'
@@ -83,9 +117,13 @@ def verify():
             for dial in dials:
                 recipe = load(data / f'recipes/{dial}.json')
                 assert recipe['result']['item'] == f'{MOD}:{dial}'
-                keys.add(json.dumps(recipe['key'], sort_keys=True))
+                keys.add(json.dumps(recipe['key'], sort_keys=True) if old else recipe_key(dial, recipe))
                 if old:
-                    variants = load(data / f'blockstates/{dial}.json')['variants']
+                    definition = load(data / f'blockstates/{dial}.json')
+                    if dial in LEGACY:
+                        assert definition == {'multipart': list(parts(dial, True))}, dial
+                        continue
+                    variants = definition['variants']
                     assert set(variants) == {state.split(',')[0] for state in expected}
                     assert all(value['model'] == f'{MOD}:{dial}' for value in variants.values())
                 else:
@@ -108,9 +146,9 @@ def verify():
         for name in names:
             recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))
             assert recipe['result']['id' if modern else 'item'] == f'{MOD}:{name}'
-            cores = recipe['key']['C']['item']
-            assert cores not in keys
-            keys.add(cores)
+            signature = recipe_key(name, recipe)
+            assert signature not in keys, name
+            keys.add(signature)
             table = load(folder / ('loot_table' if modern else 'loot_tables') / 'blocks' / (name + '.json'))
             assert table['pools'][0]['entries'][0]['name'] == f'{MOD}:{name}'
         pickaxe = resources / 'data/minecraft/tags' / ('block' if modern else 'blocks') / 'mineable/pickaxe.json'

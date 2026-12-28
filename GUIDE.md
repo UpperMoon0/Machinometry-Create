@@ -1,6 +1,20 @@
 # Reading the instruments
 
-In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
+In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime and reserve).
+
+## Keep the line connected
+
+Place the shaft or pipe first. Attach the meter to a side, above or below the straight run. The existing line passes through a split collar. It carries the rotation or fluid, so you can take the display off without breaking the line. Two displays on the same segment share one collar.
+
+![A tachometer around the shaft between a motor and a working press](docs/shaft.png)
+
+![Delivery and pressure meters on opposite sides of a mechanical pump](docs/pipe.png)
+
+- **Shaft** — Use the tachometer, load gauge, reserve gauge, trip relay, activity gauge or uptime meter on a bare shaft. Measures of a specific machine, such as its individual stress contribution, belong on that machine.
+- **Pipe** — Use the pressure gauge or flow meter on a straight bare copper pipe. Keep the intake route loaded. At a junction a delivery can belong to several routes, so a blank flow reading is safer than reporting the same delivery on every branch.
+- **Control room** — Use a matching dial and compass to relay the reading. A panel on a wall has no shaft or pipe running through it.
+
+Create Legacy on 1.12.2 supports shaft collars for speed, network activity and uptime. Use the [legacy placement table](platforms/forge-1.12.2/README.md) for its other instruments.
 
 ## Watching a production line from a control room
 
@@ -20,18 +34,35 @@ On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The othe
 
 ## Kinetic machinery
 
+**Keep the drive line intact.** For a horizontal shaft running east to west, place the sensor on its north, south, top or bottom face. For a vertical shaft, use any horizontal side. Keep both ends of the shaft clear. Measure a single machine’s demand at that machine and a generator’s output at its source.
+
+### Choosing a gauge
+
+Create’s Speedometer and Stressometer give instant local readings. The following upgrades add readings you can relay to another dial, independent thresholds and a recent average. On 1.16.5 and newer, use a glass pane on either side of the core and an electron tube directly below it. Complete the top row as shown. [Create Legacy](platforms/forge-1.12.2/README.md) uses different ingredients.
+
+| Upgrade | Core | Top row, left to right | What the output means |
+| --- | --- | --- | --- |
+| Precision Tachometer | Speedometer | Empty, brass sheet, empty | Signed RPM on the face, magnitude on the comparator. Use a speed threshold to detect overspeed in either direction. |
+| Stress Load Gauge | Stressometer | Empty, brass sheet, empty | Comparator strength rises as more capacity is used. Set the alarm to 80% for an early warning. |
+| Ten-Second Reserve Gauge | Stressometer | Brass sheet, clock, brass sheet | Comparator strength rises with sustained spare capacity. Use its signal to permit a second machine to start. |
+| Overstress Trip Relay | Stressometer | Brass sheet, redstone torch, brass sheet | Comparator strength 15 on overload and 0 otherwise. A fully loaded network still running at exactly 100% has not tripped. |
+
+For example, a 1,000 SU generator normally drives 400 SU of machinery. A press briefly adds 500 SU. When the press stops, the load gauge returns to 400 SU. The reserve gauge continues to show the low point of **100 SU** until that sample leaves the 200-tick window. The comparator stays at 1 before recovering to 9. Check the drive is connected before treating a zero signal as a shortage.
+
+### Kinetic readings
+
 | Instrument | Place against | Reading |
 | --- | --- | --- |
 | Precision Tachometer | Shaft or kinetic device | Signed Create RPM. The needle and alarm use absolute speed, with a 256 RPM scale. The sign follows Create’s axis convention. |
 | Stress Load Gauge | Network member | Network stress demand against generated capacity, in SU. Demand includes the theoretical demand of overstressed machinery. |
-| Stress Capacity Gauge | Network member | Spare SU, floored at zero, against total generated SU. |
+| Ten-Second Reserve Gauge | Network member | Minimum spare SU over 200 consecutive ticks, floored at zero. The denominator is the generation at that low point. The newest sample wins a tie. |
 | Kinetic Load Meter | Individual machine | The member’s own contribution to network demand, in SU. |
-| Overstress Indicator | Network member | One when Create marks the member overstressed, zero otherwise. |
+| Overstress Trip Relay | Network member | One when Create marks the member overstressed, zero otherwise. |
 | Generator Output Meter | Registered kinetic source | Contributed SU at the source’s generated speed. A driven shaft alone is not a generator. |
 | Network Activity Gauge | Network member | Number of loaded members registered in the network when the observed shaft turns, zero if stopped. This does not count completed work. |
 | Machine Uptime Meter | Kinetic device | Percentage of the last 200 consecutive ticks with nonzero speed. A ten-second warm-up repeats after any gap. A moving machine may still be idle between jobs. |
 
-Stress readings require enabled stress calculations. During a network split or removal, unavailable readings can occur until Create publishes the new membership. For example, set a Stress Load Gauge to 80% to warn before extra machinery overloads the network. Use the Overstress Indicator when you need the actual trip condition.
+Stress readings require enabled stress calculations. During a network split or removal, the needles can disappear until Create publishes the new membership. Reserve gauges on the same network share one observation window. A new network or a gap in observations requires a fresh ten seconds of loaded ticks. On 1.12.2 the window belongs to the observed Stressometer.
 
 ## Production and logistics
 
@@ -56,8 +87,10 @@ Rates use complete server ticks and begin after a warm-up. Two dials on the same
 | Boiler Heat Gauge | Boiler tank | Supplied heat score, with passive heat shown as one bar. |
 | Boiler Level Gauge | Boiler tank | Lowest of supply, water and size levels. A passive boiler can show one bar with reduced efficiency. |
 | Engine Efficiency Meter | Boiler tank with engines, Steam Engine or its powered shaft | Create’s per-engine efficiency percentage, including the passive penalty and sharing between engines. When mounted on the engine, this needs a connected powered shaft. |
-| Pump Pressure Gauge | Mechanical Pump | Create pressure at the pump before branch splitting, equal to absolute speed. A blocked pipe can have pressure without any flow. |
-| Pump Flow Meter | Mechanical Pump at a source endpoint | Accepted deliveries per 20 ticks across all destinations of the pump’s own source network. Mount the pump directly on the supplying tank. Intermediate pumps, missing flows and disconnected intakes show no reading. |
+| Pump Pressure Gauge | Side of a Mechanical Pump or straight bare copper pipe | Native net outward pressure at the discharge face, accounting for branching. A blocked pipe can have pressure without delivery. |
+| Pump Flow Meter | Side of a Mechanical Pump or straight bare copper pipe | Accepted deliveries per 20 complete ticks from the observed intake to all of its destinations. |
+
+Keep the inlet and outlet open. The flow meter follows the intake path through up to 64 loaded two-port segments. If the path branches upstream, the intake is unloaded or Create has no established flow, the needle disappears. A branch after the sensor can supply several tanks. The dial reports their combined deliveries. To measure a single branch independently, place the foundation Fluid Flow Meter in that branch.
 
 Forge and NeoForge display millibuckets. Fabric uses droplets, with 81 droplets per millibucket. Create simulates boiler levels rather than a physical temperature. Create Fabric build 1744 can add attempted water inserts to the boiler’s native supply score even if a transaction is cancelled. Use the score to assess the boiler’s operating limits. For verified fluid transfers, put a Machinometry Fluid Flow Meter in the fluid route.
 
@@ -66,4 +99,4 @@ Forge and NeoForge display millibuckets. Fabric uses droplets, with 81 droplets 
 - A missing needle means the reading is unavailable. Check orientation, chunk loading, machine type and network membership.
 - A water gauge needs a boiler with a connected engine or whistle. Use the Fluid Tank Gauge for a normal tank.
 - If a busy belt reads zero, check whether stacks enter or leave before reaching the selected midpoint.
-- If speed is zero while demand remains high, check the Overstress Indicator and restore sufficient generating capacity.
+- If speed is zero while demand remains high, check the Overstress Trip Relay and restore sufficient generating capacity.

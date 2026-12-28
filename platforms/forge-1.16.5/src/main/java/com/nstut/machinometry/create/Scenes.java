@@ -27,7 +27,7 @@ public final class Scenes {
     private static void register() {
         PonderRegistrationHelper helper = new PonderRegistrationHelper(Gauge.ID);
         scene(helper, Gauge.PRECISION_TACHOMETER, "Checking shaft direction", "64", "-128", "0",
-                "Mount the tachometer against a shaft. Its back touches the rotating block.",
+                "Clip the tachometer onto the side of a shaft. Leave both ends open for rotation.",
                 "Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.");
         scene(helper, Gauge.STRESS_LOAD_GAUGE, "Watching network load", "512", "2048", "2048",
                 "Attach a stress gauge to a network member. The dial compares demand with generated capacity.",

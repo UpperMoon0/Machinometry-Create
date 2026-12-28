@@ -11,7 +11,7 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-final class GoggleProbe extends ProbeBlock implements IGoggleInfo {
+class GoggleProbe extends ProbeBlock implements IGoggleInfo {
     GoggleProbe(Instrument instrument, Provider provider, int interval) {
         super(instrument, provider, interval);
     }

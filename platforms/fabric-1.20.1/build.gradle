@@ -25,6 +25,8 @@ dependencies {
 processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand version: project.version } }
 
 if (providers.gradleProperty('gameTests').isPresent()) {
+    // The pinned foundation preview is a standalone binary without transitive metadata.
+    dependencies { modLocalRuntime('teamreborn:energy:3.0.0') { transitive = false } }
     fabricApi.configureTests {
         createSourceSet = true
         modId = 'machinometry_create_tests'

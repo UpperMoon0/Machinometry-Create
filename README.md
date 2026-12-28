@@ -14,10 +14,20 @@ This add-on requires Machinometry and Create on both the server and every client
 
 **Pre-release** — The [compatibility table](COMPATIBILITY.md) identifies candidate combinations. None has completed gameplay acceptance yet.
 
+## Upgrading a Create gauge
+
+![Six upward-facing kinetic instruments with individual surrounds and idle nameplates](docs/kinetics.png)
+
+A dial shows its name while it waits for a signal. For a face pointing up or down, the name turns toward you. Once the dial has a reading, the needle follows the fixed scale.
+
+Use Create’s Speedometer or Stressometer for an instant local reading. Upgrade one when you want to trigger a machine, watch from a control room or catch a brief dip in spare capacity. A **Precision Tachometer** takes a Speedometer as its core. It retains the sign of the RPM reading and can signal a speed threshold even after you walk away.
+
+There are three Stressometer upgrades. Use the **Stress Load Gauge** for an early warning at a chosen load percentage, the **Ten-Second Reserve Gauge** to make sure there has been enough spare SU throughout a production cycle, and the **Overstress Trip Relay** to detect an actual overload. The [measurement guide](GUIDE.md#kinetic-machinery) explains the signals and recipes.
+
 ## Reading a machine
 
-1. On 1.16.5 and newer, craft an instrument with a brass sheet above its core component, an electron tube below, and glass panes on either side. Check your recipe viewer for the core component. On Create 6, pick up an electron tube to unlock the recipes.
-2. Place it on a free face of the target block. The dial faces outward. On a belt, choose the exact segment you want to measure.
+1. On 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
+2. Face the dial outward. On a shaft or straight pipe, attach it to the side and keep both ends open. On a belt, choose the exact segment you want to measure.
 3. Wear Engineer’s Goggles to read the current value or use the dial to inspect its recent average. Sneak and use to cycle the alarm threshold. A comparator reports the dial position.
 4. On 1.16.5 and newer, hover over any Machinometry Create dial in your inventory and hold the Ponder key. Choose **Linking a remote panel** to see how a compass pairs two dials. The Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter also have their own lessons.
 

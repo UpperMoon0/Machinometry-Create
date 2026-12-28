@@ -3,9 +3,12 @@ package com.nstut.machinometry.create;
 import com.nstut.machinometry.api.Reading;
 import com.nstut.machinometry.create.mixin.PipeSource;
 import com.simibubi.create.content.fluids.FluidNetwork;
+import com.simibubi.create.content.fluids.FluidPropagator;
 import com.simibubi.create.content.fluids.FluidTransportBehaviour;
-import com.simibubi.create.content.fluids.pump.PumpBlock;
-import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
+import com.simibubi.create.content.fluids.PipeConnection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
@@ -16,15 +19,52 @@ public final class PumpDelivery {
     private static final Map<FluidNetwork, EventWindow> observed = new WeakHashMap<>();
     private PumpDelivery() {}
 
-    static Reading rate(ServerLevel level, PumpBlockEntity pump) {
-        if (!pump.getBlockState().hasProperty(PumpBlock.FACING)) return Reading.unavailable();
-        var intake = pump.getBlockState().getValue(PumpBlock.FACING).getOpposite();
-        if (!level.hasChunkAt(pump.getBlockPos().relative(intake))) return Reading.unavailable();
-        var behaviour = pump.getBehaviour(FluidTransportBehaviour.TYPE);
-        if (behaviour == null) return Reading.unavailable();
-        var connection = behaviour.getConnection(intake);
-        if (connection == null || !connection.hasNetwork()) return Reading.unavailable();
-        var network = ((PipeSource) connection).machinometry$sourceNetwork().orElse(null);
+    // Delivery belongs to the source endpoint, never to an individual pipe.
+    // A split upstream of the clamp makes that amount ambiguous. Walk only
+    // connected, loaded, two-port segments and cap the work even for loops.
+    private static final int MAX_SEGMENTS = 64;
+
+    private static FluidNetwork source(ServerLevel level, BlockPos pos) {
+        Direction downstream = null;
+        for (int visited = 0; visited < MAX_SEGMENTS; visited++) {
+            if (!level.hasChunkAt(pos)) return null;
+            FluidTransportBehaviour pipe = FluidPropagator.getPipe(level, pos);
+            if (pipe == null || pipe.interfaces == null || pipe.interfaces.size() != 2) return null;
+            PipeConnection intake = null;
+            for (PipeConnection connection : pipe.interfaces.values()) {
+                PipeConnection.Flow flow = pipe.getFlow(connection.side);
+                if (flow == null || !flow.complete) return null;
+                if (flow.inbound) {
+                    if (intake != null || connection.side == downstream) return null;
+                    intake = connection;
+                } else if (downstream != null && connection.side != downstream) {
+                    return null;
+                }
+            }
+            if (intake == null) return null;
+            pos = pos.relative(intake.side);
+            if (intake.hasNetwork()) {
+                if (!level.hasChunkAt(pos)) return null;
+                return ((PipeSource) intake).machinometry$sourceNetwork().orElse(null);
+            }
+            downstream = intake.side.getOpposite();
+        }
+        return null;
+    }
+
+    static Reading pressure(ServerLevel level, BlockEntity target) {
+        FluidTransportBehaviour pipe = FluidPropagator.getPipe(level, target.getBlockPos());
+        if (pipe == null || pipe.interfaces == null || pipe.interfaces.size() != 2) return Reading.unavailable();
+        // Net outward pressure on the discharge face, after Create divides
+        // pump pressure across parallel branches. This is not an RPM proxy.
+        float pressure = 0;
+        for (PipeConnection face : pipe.interfaces.values())
+            pressure = Math.max(pressure, face.comparePressure());
+        return Reading.of(pressure);
+    }
+
+    static Reading rate(ServerLevel level, BlockEntity target) {
+        FluidNetwork network = source(level, target.getBlockPos());
         if (network == null) return Reading.unavailable();
         long tick = level.getGameTime();
         EventWindow events = observed.get(network);
@@ -34,6 +74,10 @@ public final class PumpDelivery {
         }
         var amount = events.read(tick);
         return amount == null ? Reading.unavailable() : Reading.of(amount);
+    }
+
+    public static void reset(Level level, FluidNetwork network) {
+        if (level instanceof ServerLevel) observed.remove(network);
     }
 
     public static boolean watching(Level level, FluidNetwork network) {

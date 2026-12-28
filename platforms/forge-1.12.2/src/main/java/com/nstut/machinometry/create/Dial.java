@@ -62,7 +62,10 @@ enum Dial {
     String path() { return name().toLowerCase(Locale.ROOT); }
 
     ProbeBlock create() {
-        int interval = this == MACHINE_UPTIME_METER || this == BELT_THROUGHPUT_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
+        int interval = this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
+                || this == BELT_THROUGHPUT_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
+        if (this == PRECISION_TACHOMETER || this == NETWORK_ACTIVITY_GAUGE || this == MACHINE_UPTIME_METER)
+            return new ShaftMount(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);
         return new GoggleProbe(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);
     }
 
@@ -110,7 +113,9 @@ enum Dial {
         try {
             float used = demand.getFloat(tile), generated = capacity.getFloat(tile);
             if (this == OVERSTRESS_INDICATOR) return Reading.of(used > generated ? 1 : 0);
-            return Reading.of(this == STRESS_LOAD_GAUGE ? used : Math.max(0, generated - used), generated);
+            if (this == STRESS_LOAD_GAUGE) return Reading.of(used, generated);
+            // Legacy publishes a local Stressometer snapshot without a persistent network handle.
+            return ReserveWindow.observe(tile, tile.getWorld().getTotalWorldTime(), used, generated);
         } catch (IllegalAccessException ex) {
             return unavailable();
         }

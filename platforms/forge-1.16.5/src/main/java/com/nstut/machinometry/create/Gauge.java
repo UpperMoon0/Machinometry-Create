@@ -18,7 +18,6 @@ import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
 import com.simibubi.create.content.contraptions.components.millstone.MillstoneTileEntity;
 import com.simibubi.create.content.contraptions.components.mixer.MechanicalMixerTileEntity;
 import com.simibubi.create.content.contraptions.components.press.MechanicalPressTileEntity;
-import com.simibubi.create.content.contraptions.fluids.PumpTileEntity;
 import com.simibubi.create.content.contraptions.fluids.tank.CreativeFluidTankTileEntity;
 import com.simibubi.create.content.contraptions.fluids.tank.FluidTankTileEntity;
 import com.simibubi.create.content.contraptions.components.flywheel.FlywheelBlock;
@@ -64,12 +63,14 @@ public enum Gauge {
     }
 
     ProbeBlock block() {
-        return new ProbeBlock(instrument, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
-                this == MACHINE_UPTIME_METER ? 1 : 10);
+        return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
+                this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE ? 1 : 10);
     }
 
     Reading sample(ServerWorld level, TileEntity target) {
         if (target == null || target.isRemoved()) return unavailable();
+        if (this == PUMP_FLOW_METER) return PumpDelivery.rate(level, target);
+        if (this == PUMP_PRESSURE_GAUGE) return PumpDelivery.pressure(level, target);
         if (this == RAILWAY_CARGO_METER)
             return target instanceof PortableItemInterfaceTileEntity ? Observations.rate(target, 0) : unavailable();
         if (this == FLUID_TANK_GAUGE) {
@@ -115,10 +116,6 @@ public enum Gauge {
                 if (!(member instanceof MechanicalPressTileEntity)) return unavailable();
                 MechanicalPressTileEntity press = (MechanicalPressTileEntity) member;
                 return Reading.of(press.running ? Math.min(Math.abs(press.runningTicks), 240) : 0);
-            case PUMP_FLOW_METER:
-                return member instanceof PumpTileEntity ? PumpDelivery.rate(level, (PumpTileEntity) member) : unavailable();
-            case PUMP_PRESSURE_GAUGE:
-                return member instanceof PumpTileEntity ? Reading.of(Math.abs(member.getSpeed())) : unavailable();
             default: return kinetics(member);
         }
     }
@@ -134,8 +131,8 @@ public enum Gauge {
         KineticSnapshot state = (KineticSnapshot) member;
         switch (this) {
             case STRESS_LOAD_GAUGE: return Reading.of(state.machinometry$stress(), state.machinometry$capacity());
-            case STRESS_CAPACITY_GAUGE: return Reading.of(Math.max(0, state.machinometry$capacity()
-                    - state.machinometry$stress()), state.machinometry$capacity());
+            case STRESS_CAPACITY_GAUGE: return ReserveWindow.observe(network, member.getLevel().getGameTime(),
+                    state.machinometry$stress(), state.machinometry$capacity());
             case KINETIC_LOAD_METER: return Reading.of(network.getActualStressOf(member));
             case OVERSTRESS_INDICATOR: return Reading.of(member.isOverStressed() ? 1 : 0);
             case GENERATOR_OUTPUT_METER: return network.sources.containsKey(member)

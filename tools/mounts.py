@@ -8,6 +8,8 @@ ART = Path('src/main/resources/assets') / MOD
 SHAFTS = {'precision_tachometer', 'stress_load_gauge', 'stress_capacity_gauge',
           'overstress_indicator', 'network_activity_gauge', 'machine_uptime_meter'}
 LEGACY = {'precision_tachometer', 'network_activity_gauge', 'machine_uptime_meter'}
+BELT = 'belt_throughput_meter'
+MOUNTS = SHAFTS | {BELT}
 PIPES = {'pump_flow_meter', 'pump_pressure_gauge'}
 # Rotation from north and the world axes of the local horizontal and vertical bores.
 FACES = {'north': (0, 0, 'x', 'y'), 'east': (0, 90, 'z', 'y'),
@@ -26,12 +28,16 @@ def parts(name, old=False):
         else:
             yield part(name, powered='false')
             yield part(name+'_alarm', powered='true')
+        if name == BELT:
+            if face not in ('up', 'down'):
+                yield part('belt_saddle', clamp=horizontal)
+            continue
         yield part(collar, clamp=horizontal)
         yield part(collar+'_vertical', clamp=vertical)
 
 
 def generate():
-    for old, names in ((False, SHAFTS | PIPES), (True, LEGACY)):
+    for old, names in ((False, MOUNTS | PIPES), (True, LEGACY)):
         folder = ROOT / ('platforms/forge-1.12.2' if old else 'shared') / ART / 'blockstates'
         for name in sorted(names):
             result = {'multipart': list(parts(name, old))}

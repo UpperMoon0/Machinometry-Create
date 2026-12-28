@@ -1,12 +1,14 @@
 """Run after resource generation, before launching Minecraft."""
 import gzip
+import sys
+from zipfile import ZipFile
 from io import BytesIO
 from itertools import combinations
 import json
 import re
 import tomllib
 from pathlib import Path
-from mounts import LEGACY, PIPES, SHAFTS, parts
+from mounts import MOUNTS, LEGACY, PIPES, SHAFTS, parts
 
 ROOT = Path(__file__).resolve().parent.parent
 MOD = 'machinometry_create'
@@ -29,6 +31,19 @@ def recipe_key(name, recipe):
 
 
 def verify_mounts():
+    saddle = load(ART / 'models/block/belt_saddle.json')['elements']
+    for part in saddle:
+        a, b = part['from'], part['to']
+        assert 16 <= a[2] < b[2] <= 32 and b[1] <= 13, part
+        assert b[1] < 3 or b[2] <= 17 or a[2] >= 31, part
+        for side, face in part['faces'].items():
+            i, j = (0,1) if side in ('north','south') else (2,1) if side in ('east','west') else (0,2)
+            u, v, endu, endv = face['uv']
+            assert (endu-u, endv-v) == (b[i]-a[i], b[j]-a[j]), part
+    contacts = [p['when'] for p in parts('belt_throughput_meter') if 'clamp' in p['when']]
+    assert {(p['facing'],p['clamp']) for p in contacts} == {
+        ('north','x'), ('south','x'), ('east','z'), ('west','z')}
+
     for kind, inset in [('shaft', 3), ('pipe', 4)]:
         for vertical in [False, True]:
             model = kind + '_clamp' + ('_vertical' if vertical else '')
@@ -92,7 +107,7 @@ def verify_lesson(scene, display):
     assert dial['Name'] == MOD + ':' + instrument, (scene, dial)
     assert dial['Properties']['facing'] == 'north'
     assert dial['nbt'] == {'id': 'machinometry:probe'}, scene
-    if instrument in SHAFTS | PIPES:
+    if instrument in MOUNTS | PIPES:
         assert dial['Properties']['clamp'] == 'x'
     if display:
         # The upward link reads the block below it. Its relative offset must
@@ -174,8 +189,9 @@ def verify():
                 for face in ('north','south','west','east','up','down') for power in ('true','false')}
     for name in names:
         assert f'block.{MOD}.{name}' in translations
+        assert translations[f'block.{MOD}.{name}.scope']
         definition = load(ART / f'blockstates/{name}.json')
-        if name in SHAFTS | PIPES:
+        if name in MOUNTS | PIPES:
             assert definition == {'multipart': list(parts(name))}, name
         else:
             variants = definition['variants']
@@ -246,7 +262,11 @@ def verify():
             data = resources / ('assets' if old else 'data') / MOD
             assert {f.stem for f in (data / 'recipes').glob('*.json')} == dials
             keys = set()
+            language = resources / 'assets' / MOD / 'lang'
+            scopes = (set(line.split('=')[0] for line in (language / 'en_us.lang').read_text().splitlines())
+                      if old else load(language / 'en_us.json').keys())
             for dial in dials:
+                assert ('tile.' if old else 'block.') + MOD + '.' + dial + '.scope' in scopes
                 recipe = load(data / f'recipes/{dial}.json')
                 assert recipe['result']['item'] == f'{MOD}:{dial}'
                 keys.add(json.dumps(recipe['key'], sort_keys=True) if old else recipe_key(dial, recipe))
@@ -288,5 +308,30 @@ def verify():
         print(f'{platform.name} validated {len(names)} models, blockstates, recipes and loot tables')
 
 
+def verify_jar(path):
+    """Verify the filtered release JAR, including models only reachable from multipart states."""
+    base = f'assets/{MOD}/'
+    with ZipFile(path) as binary:
+        files = set(binary.namelist())
+        states = [entry for entry in files if entry.startswith(base + 'blockstates/') and entry.endswith('.json')]
+        assert states, path
+        old = base + 'lang/en_us.lang' in files
+        scopes = (dict(line.split('=', 1) for line in binary.read(base + 'lang/en_us.lang').decode().splitlines()
+                       if '=' in line) if old else json.loads(binary.read(base + 'lang/en_us.json')))
+        for entry in states:
+            name = Path(entry).stem
+            assert scopes[('tile.' if old else 'block.') + MOD + '.' + name + '.scope']
+            state = json.loads(binary.read(entry))
+            models = ([part['apply'] for part in state['multipart']] if 'multipart' in state
+                      else state['variants'].values())
+            for model in models:
+                asset = model['model'].split(':', 1)[1]
+                key = base + 'models/' + ('block/' if old else '') + asset + '.json'
+                assert key in files, (path, entry, key)
+        print(f'{Path(path).name} validated {len(states)} packaged blockstates, models and scope labels')
+
+
 if __name__ == '__main__':
     verify()
+    for artifact in sys.argv[1:]:
+        verify_jar(artifact)

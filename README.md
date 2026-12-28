@@ -28,7 +28,7 @@ There are three Stressometer upgrades. Use the **Stress Load Gauge** for an earl
 
 1. On 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
 2. Face the dial outward. On a shaft or straight pipe, attach it to the side and keep both ends open. On a belt, choose the exact segment you want to measure.
-3. Wear Engineer’s Goggles to read the current value. Right-click the dial with an empty hand to open settings and choose an alarm threshold. A comparator reports the dial position.
+3. Wear Engineer’s Goggles to see the current value and what it covers. The Pump Delivery Meter combines deliveries to every outlet served by its intake. The Belt Throughput Meter counts only items crossing its segment. Right-click the dial with an empty hand to open settings and choose an alarm threshold. A comparator reports the dial position.
 4. On 1.16.5 and newer, hover over a dial and hold the Ponder key to see where it fits on the machine.
 
 ### Display Boards
@@ -46,7 +46,7 @@ An idle shaft reads zero. A disconnected or incompatible target has no reading. 
 
 The add-on is available under the [MIT license](LICENSE).
 
-![Pump Flow Meter mounted on a straight pipe in Ponder](docs/workshop-lesson.png)
+![Pump Delivery Meter mounted on a straight pipe in Ponder](docs/workshop-lesson.png)
 
 ## Computers
 

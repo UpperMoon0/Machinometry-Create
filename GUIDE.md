@@ -11,10 +11,11 @@ Place the shaft or pipe first. Attach the meter to a side, above or below the st
 ![Delivery and pressure meters on opposite sides of a mechanical pump](docs/pipe.png)
 
 - **Shaft** — Use the tachometer, load gauge, reserve gauge, trip relay, activity gauge or uptime meter on a bare shaft. Measures of a specific machine, such as its individual stress contribution, belong on that machine.
-- **Pipe** — Use the pressure gauge or flow meter on a straight bare copper pipe. Keep the intake route loaded. At a junction a delivery can belong to several routes, so a blank flow reading is safer than reporting the same delivery on every branch.
+- **Pipe** — Use the pressure gauge or delivery meter on a straight bare copper pipe. Keep the intake route loaded. At a junction a delivery can belong to several routes, so a blank flow reading is safer than reporting the same delivery on every branch.
+- **Belt** — On Create 0.3 and newer, attach the meter to the side of a bare, horizontal middle segment. A fork reaches under the moving belt. It counts items crossing that segment in either direction. A stack of 32 counts as 32 items.
 - **Control room** — Attach a Display Link to a gauge on Create 6.
 
-Create Legacy on 1.12.2 supports shaft collars for speed, network activity and uptime. Use the [legacy placement table](platforms/forge-1.12.2/README.md) for its other instruments.
+On 1.12.2, the Legacy Belt fills its base with full-width rails. Mount the meter flush on a side rail and leave the top open. Create Legacy supports shaft collars for speed, network activity and uptime. Use the [legacy placement table](platforms/forge-1.12.2/README.md) for its other instruments.
 
 ## Watching a production line from a control room
 
@@ -25,11 +26,11 @@ With Machinometry: Create and Create 6 on Minecraft 1.20.1 or 1.21.1, you can sh
 3. Hold a Display Link and right-click the board to select the destination.
 4. Without sneaking, place the link on a free face of the gauge. Open the link, choose **Instrument Reading**, select a row and confirm.
 
-The link refreshes once per second. Two dashes mean the reading is unavailable. Keep the gauge, machine and display loaded and within Create’s link range. For a warning lamp, use the alarm output at the gauge.
+The link refreshes once per second. It follows the selected interval on compatible foundation flow meters. Older meters show the last completed tick with a /t suffix, so a short burst can fall between refreshes. Two dashes mean the reading is unavailable. Keep the gauge, machine and display loaded and within Create’s link range. For a warning lamp, use the alarm output at the gauge.
 
 The Create editions for 1.12.2 and 1.16.5 lack Display Links. Use a comparator or wire a lamp to the gauge there.
 
-![A pump and its flow meter](docs/workshop-lesson.png)
+![A pump and its delivery meter](docs/workshop-lesson.png)
 
 Mount a Mechanical Processing Meter on a millstone.
 
@@ -67,7 +68,7 @@ For example, a 1,000 SU generator normally drives 400 SU of machinery. A press b
 | Ten-Second Reserve Gauge | Network member | Minimum spare SU over 200 consecutive ticks, floored at zero. The denominator is the generation at that low point. The newest sample wins a tie. |
 | Kinetic Load Meter | Individual machine | The member’s own contribution to network demand, in SU. |
 | Overstress Trip Relay | Network member | One when Create marks the member overstressed, zero otherwise. |
-| Generator Output Meter | Registered kinetic source | Contributed SU at the source’s generated speed. A driven shaft alone is not a generator. |
+| Kinetic Generator Output Meter | Registered kinetic source | Contributed SU at the source’s generated speed. A driven shaft alone is not a generator. |
 | Network Activity Gauge | Network member | Number of loaded members registered in the network when the observed shaft turns, zero if stopped. This does not count completed work. |
 | Machine Uptime Meter | Kinetic device | Percentage of the last 200 consecutive ticks with nonzero speed. A ten-second warm-up repeats after any gap. A moving machine may still be idle between jobs. |
 
@@ -97,7 +98,7 @@ Rates use complete server ticks and begin after a warm-up. Two dials on the same
 | Boiler Level Gauge | Boiler tank | Lowest of supply, water and size levels. A passive boiler can show one bar with reduced efficiency. |
 | Engine Efficiency Meter | Boiler tank with engines, Steam Engine or its powered shaft | Create’s per-engine efficiency percentage, including the passive penalty and sharing between engines. When mounted on the engine, this needs a connected powered shaft. |
 | Pump Pressure Gauge | Side of a Mechanical Pump or straight bare copper pipe | Native net outward pressure at the discharge face, accounting for branching. A blocked pipe can have pressure without delivery. |
-| Pump Flow Meter | Side of a Mechanical Pump or straight bare copper pipe | Accepted deliveries per 20 complete ticks from the observed intake to all of its destinations. |
+| Pump Delivery Meter | Side of a Mechanical Pump or straight bare copper pipe | Accepted deliveries per 20 complete ticks from the observed intake to all of its destinations. |
 
 Keep the inlet and outlet open. The flow meter follows the intake path through up to 64 loaded two-port segments. If the path branches upstream, the intake is unloaded or Create has no established flow, the needle disappears. A branch after the sensor can supply several tanks. The dial reports their combined deliveries. To measure a single branch independently, place the foundation Fluid Flow Meter in that branch.
 

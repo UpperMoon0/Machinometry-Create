@@ -5,7 +5,10 @@
 - Each instrument has its own Ponder lesson on supported versions. Create 6 Display Links can read all Machinometry gauges.
 - Added read-only Lua access through the optional Machinometry computer interface.
 - Replaced cropped mechanism symbols with full-size markings on the mounting plates.
-- Added split collars around bare shafts and straight pipes. The flow meter now follows an unbranched intake and the pressure gauge reads native discharge pressure.
+- Added split collars around bare shafts and straight pipes. The Pump Delivery Meter follows an unbranched intake and includes every receiving outlet. The pressure gauge reads native discharge pressure.
+- Engineer’s Goggles identify the measurement scope. The Kinetic Generator Output Meter reports a single source in SU.
+- On Create 0.3 and newer, the Belt Throughput Meter fits an open fork under a bare horizontal middle segment. Attach it from the side to keep cargo clear.
+- Display Links follow the selected flow readout on compatible foundations and retain last-tick units on earlier versions.
 - The Ten-Second Reserve Gauge remembers the lowest spare SU in the last 200 ticks. It replaces the instantaneous Stress Capacity Gauge while preserving placed blocks and inventory items.
 - The reserve gauge and Overstress Trip Relay now use a Stressometer as their crafting core alongside the existing load gauge upgrade. The Create Legacy edition keeps its port-specific recipes.
 - Added stepped brass dials and walnut casings.

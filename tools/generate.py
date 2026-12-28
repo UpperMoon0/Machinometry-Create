@@ -4,7 +4,7 @@ import json
 import re
 import struct
 from pathlib import Path
-from mounts import PIPES, SHAFTS
+from mounts import MOUNTS, PIPES, SHAFTS
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -136,7 +136,7 @@ def structure(instrument, assets, display):
         place(x, 'minecraft:hopper', y=1, z=z, facing='east')
         place(x+1, 'minecraft:barrel', y=1, z=z, facing='north')
 
-    bearing = {'clamp': 'x'} if instrument in SHAFTS | PIPES else {}
+    bearing = {'clamp': 'x'} if instrument in MOUNTS | PIPES else {}
     probe = compound('nbt', tag(8, 'id', string('machinometry:probe')))
     place(3, MOD+':'+instrument, z=2, facing='north', powered='false', nbt=probe, **bearing)
     if display:
@@ -270,7 +270,7 @@ LESSONS = {
         'Clamp the gauge to a shaft in the drive you want to watch.',
         'Example — The spinning drive has 5 members. Stop the drive and the count drops to 0 members.'),
     'belt_throughput_meter': ('Counting items on one belt segment',
-        'Place the meter beside a straight belt segment between the feed and collection points.',
+        'Clip onto the side of a bare middle belt segment. The fork fits underneath, leaving cargo clear.',
         'Example — A stack of 32 items crosses this segment in one second. The meter shows 32 items/s.'),
     'press_cycle_gauge': ('Following a press stroke',
         'Mount the gauge against the press above its depot. Keep the working space below clear.',
@@ -278,8 +278,8 @@ LESSONS = {
     'mechanical_processing_meter': ('Counting completed milling recipes',
         'Feed the driven millstone through a hopper and attach the meter to its side.',
         'Example — One milling recipe finished in the last second. The meter shows 1 cycle/s, then zero after an idle second.'),
-    'pump_flow_meter': ('Measuring delivered fluid',
-        'Clamp onto the straight pipe between the pump and receiving tank. Keep this run unbranched.',
+    'pump_flow_meter': ('Measuring total pump deliveries',
+        'Clamp onto a straight pipe. Keep the intake unbranched. The meter adds deliveries to all outlets.',
         'Example — The tank accepts 1000 mB/s (81000 droplets/s). A full tank rejects new deliveries.'),
     'pump_pressure_gauge': ('Checking discharge pressure',
         'Clip the pressure gauge to the straight outlet pipe after the mechanical pump.',
@@ -323,9 +323,37 @@ DISPLAY_STEPS = [
     'The board follows the measurement. Keep the link free of redstone power so it can send updates.',
 ]
 
+SCOPES = {
+    'precision_tachometer': 'Rotation at this block',
+    'stress_load_gauge': 'Kinetic network demand',
+    'stress_capacity_gauge': 'Network minimum reserve over 10 seconds',
+    'kinetic_load_meter': 'This machine only',
+    'overstress_indicator': 'Kinetic network overload',
+    'generator_output_meter': 'This kinetic source only',
+    'network_activity_gauge': 'Rotating members on this network',
+    'belt_throughput_meter': 'Items crossing this segment in either direction',
+    'press_cycle_gauge': 'Current stroke of this press',
+    'mechanical_processing_meter': 'Completed cycles at this machine',
+    'pump_pressure_gauge': 'Discharge pressure at this segment',
+    'fluid_tank_gauge': 'Combined tank contents',
+    'boiler_water_gauge': 'Peak water supply to this boiler',
+    'boiler_heat_gauge': 'Heat supplied to this boiler',
+    'boiler_level_gauge': 'Limiting level of this boiler',
+    'engine_efficiency_meter': 'Efficiency per attached engine',
+    'factory_status_gauge': 'Satisfied panels on this Factory Gauge',
+    'stock_link_indicator': 'Waiting panels on this Factory Gauge',
+    'package_logistics_meter': 'Packages at this packager',
+    'railway_cargo_meter': 'Transfer operations at this interface',
+    'machine_uptime_meter': 'Rotation time here over 10 seconds',
+    'pump_flow_meter': 'All outlets served by this intake',
+}
+
 lang = {}
 for name, *_ in DIALS:
+    lang['block.'+MOD+'.'+name+'.scope'] = SCOPES[name]
     lang['block.'+MOD+'.'+name] = name.replace('_',' ').title()
+lang['block.' + MOD + '.pump_flow_meter'] = 'Pump Delivery Meter'
+lang['block.' + MOD + '.generator_output_meter'] = 'Kinetic Generator Output Meter'
 lang['block.' + MOD + '.stress_capacity_gauge'] = 'Ten-Second Reserve Gauge'
 lang['block.' + MOD + '.overstress_indicator'] = 'Overstress Trip Relay'
 legacy_root = ROOT / 'platforms/forge-1.16.5/src/main/resources'
@@ -348,6 +376,7 @@ for name, *_ in DIALS:
         legacy_lang[prefix+'text_2'] = re.sub(r' \(\d+ droplets[^)]*\)', '', second)
         key = 'block.'+MOD+'.'+name
         legacy_lang[key] = lang[key]
+        legacy_lang[key+'.scope'] = SCOPES[name]
 lang[MOD+'.display_source.instrument_reading'] = 'Instrument Reading'
 write(legacy_root / 'assets' / MOD / 'lang/en_us.json', legacy_lang)
 write(ART / 'lang/en_us.json', lang)

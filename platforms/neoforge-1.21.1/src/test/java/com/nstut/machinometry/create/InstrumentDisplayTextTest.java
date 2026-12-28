@@ -15,6 +15,17 @@ class InstrumentDisplayTextTest {
     }
 
     @Test
+    void selectedIntervalTakesPrecedenceWithoutChangingTheRawSample() {
+        assertEquals("123.75 mB/s", InstrumentDisplayText.format(Map.of(
+                "available", true, "kind", "flow", "valueExact", "0", "unit", "mB",
+                "displayValueExact", "123.75", "displayUnit", "mB/s")));
+        assertEquals("--", InstrumentDisplayText.format(Map.of(
+                "available", false, "displayValueExact", "123.75", "displayUnit", "mB/s")));
+        assertEquals("1 FE/t", InstrumentDisplayText.format(Map.of(
+                "available", true, "kind", "flow", "valueExact", "1", "unit", "FE/t")));
+    }
+
+    @Test
     void tickUnitsApplyOnlyToFoundationFlowSamples() {
         assertEquals("8 droplets/t", InstrumentDisplayText.format(Map.of(
                 "available", true, "valueExact", "8", "unit", "droplets", "kind", "flow", "totalExact", "300")));

@@ -2,6 +2,9 @@ package com.nstut.machinometry.create;
 
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.Provider;
+import com.simibubi.create.content.kinetics.belt.BeltBlock;
+import com.simibubi.create.content.kinetics.belt.BeltPart;
+import com.simibubi.create.content.kinetics.belt.BeltSlope;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,28 +32,28 @@ final class GaugeMount extends ProbeBlock {
     }
 
     static final EnumProperty<Clamp> CLAMP = EnumProperty.create("clamp", Clamp.class);
-    private final boolean pipe;
+    private final Gauge gauge;
 
     static ProbeBlock create(Gauge gauge, Provider provider, int interval) {
         switch (gauge) {
+            case BELT_THROUGHPUT_METER:
             case PUMP_FLOW_METER:
             case PUMP_PRESSURE_GAUGE:
-                return new GaugeMount(gauge, provider, interval, true);
             case PRECISION_TACHOMETER:
             case STRESS_LOAD_GAUGE:
             case STRESS_CAPACITY_GAUGE:
             case NETWORK_ACTIVITY_GAUGE:
             case OVERSTRESS_INDICATOR:
             case MACHINE_UPTIME_METER:
-                return new GaugeMount(gauge, provider, interval, false);
+                return new GaugeMount(gauge, provider, interval);
             default:
                 return new ProbeBlock(gauge.instrument, provider, interval);
         }
     }
 
-    private GaugeMount(Gauge gauge, Provider provider, int interval, boolean pipe) {
+    private GaugeMount(Gauge gauge, Provider provider, int interval) {
         super(gauge.instrument, provider, interval);
-        this.pipe = pipe;
+        this.gauge = gauge;
         registerDefaultState(defaultBlockState().setValue(CLAMP, Clamp.NONE));
     }
 
@@ -60,7 +63,14 @@ final class GaugeMount extends ProbeBlock {
     }
 
     private Direction.Axis axis(BlockState state) {
-        if (pipe) return PipeMount.axis(state);
+        if (gauge == Gauge.BELT_THROUGHPUT_METER) {
+            // Only a bare flat middle span has clearance under both edges.
+            if (!(state.getBlock() instanceof BeltBlock) || state.getValue(BeltBlock.CASING)
+                    || state.getValue(BeltBlock.PART) != BeltPart.MIDDLE
+                    || state.getValue(BeltBlock.SLOPE) != BeltSlope.HORIZONTAL) return null;
+            return state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
+        }
+        if (gauge == Gauge.PUMP_FLOW_METER || gauge == Gauge.PUMP_PRESSURE_GAUGE) return PipeMount.axis(state);
         return ShaftBlock.isShaft(state) ? state.getValue(BlockStateProperties.AXIS) : null;
     }
 
@@ -72,12 +82,16 @@ final class GaugeMount extends ProbeBlock {
         Direction.Axis axis = axis(level.getBlockState(target));
         // Reject end caps. The player can attach to any radial face, including up/down.
         if (axis == context.getClickedFace().getAxis()) return null;
+        if (gauge == Gauge.BELT_THROUGHPUT_METER && level.getBlockState(target).getBlock() instanceof BeltBlock
+                && context.getClickedFace().getAxis() == Direction.Axis.Y) return null;
         return mount(state, axis, level, target);
     }
 
     private BlockState mount(BlockState state, Direction.Axis axis, LevelAccessor level, BlockPos target) {
         Direction face = state.getValue(FACING);
-        if (axis == null || axis == face.getAxis()) return state.setValue(CLAMP, Clamp.NONE);
+        if (axis == null || axis == face.getAxis()
+                || (gauge == Gauge.BELT_THROUGHPUT_METER && face.getAxis() == Direction.Axis.Y))
+            return state.setValue(CLAMP, Clamp.NONE);
         // Multiple instruments can share a pickup, but only one renders the physical collar.
         for (Direction side : Direction.values()) {
             if (side == face || side.getAxis() == axis) continue;

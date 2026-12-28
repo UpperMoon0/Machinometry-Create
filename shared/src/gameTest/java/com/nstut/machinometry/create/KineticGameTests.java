@@ -338,6 +338,15 @@ public final class KineticGameTests {
         level.setBlockAndUpdate(pos.west().north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.SOUTH));
         var segment = (BeltBlockEntity) level.getBlockEntity(pos);
+        var meter = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Gauge.ID,
+                Gauge.BELT_THROUGHPUT_METER.path));
+        helper.assertTrue(meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.above(),
+                Direction.DOWN, new ItemStack(meter), Direction.UP)) == null, "Never block the cargo path");
+        var mounted = meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.north(),
+                Direction.SOUTH, new ItemStack(meter), Direction.NORTH));
+        helper.assertTrue(mounted != null && mounted.getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                "Belt fork must fit transverse to the moving belt");
+        level.setBlockAndUpdate(pos.north(), mounted);
         helper.runAfterDelay(10, () -> Gauge.BELT_THROUGHPUT_METER.sample(level, segment));
         helper.runAfterDelay(35, () -> {
             var controller = segment.getControllerBE();
@@ -349,6 +358,9 @@ public final class KineticGameTests {
         });
         helper.runAfterDelay(49, () -> {
             var rate = Gauge.BELT_THROUGHPUT_METER.sample(level, segment);
+            var probe = (ProbeBlockEntity) level.getBlockEntity(pos.north());
+            helper.assertTrue(probe != null && probe.reading().available() && probe.reading().value().intValueExact() == 13,
+                    "The mounted sensor must register the passing stack");
             helper.assertTrue(rate.available() && rate.value().intValueExact() == 13,
                     "Expected one stack of thirteen across the midpoint, got " + rate);
             helper.succeed();

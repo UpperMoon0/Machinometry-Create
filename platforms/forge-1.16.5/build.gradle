@@ -7,11 +7,18 @@ sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 // This release predates boilers, powered shafts, packages and trains.
 def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json' }
 def legacyAssets = fileTree('../../shared/src/main/resources')
-legacyAssets.include 'assets/machinometry_create/models/block/*_clamp*.json'
 legacyAssets.include 'assets/machinometry_create/textures/**'
 catalogue.each { recipe ->
     def id = recipe.name - '.json'
-    legacyAssets.include "assets/machinometry_create/blockstates/${id}.json",
+    // Keep each multipart attachment, including the belt saddle, in the filtered legacy JAR.
+    def statePath = "assets/machinometry_create/blockstates/${id}.json"
+    def state = new groovy.json.JsonSlurper().parse(file("../../shared/src/main/resources/${statePath}"))
+    state.multipart?.each { part ->
+        def model = part.apply.model
+        if (model.startsWith('machinometry_create:'))
+            legacyAssets.include 'assets/machinometry_create/models/' + model.split(':')[1] + '.json'
+    }
+    legacyAssets.include statePath,
             "assets/machinometry_create/models/item/${id}.json",
             "assets/machinometry_create/models/block/${id}.json",
             "assets/machinometry_create/models/block/${id}_alarm.json"

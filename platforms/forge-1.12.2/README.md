@@ -12,11 +12,11 @@ Fit a Speedometer or Stressometer between two glass panes in the crafting grid. 
 | Precision Tachometer | Any kinetic block | Signed RPM | Speedometer | Redstone |
 | Machine Uptime Meter | Any kinetic block | Rotation time over 200 uninterrupted ticks | Speedometer | Clock |
 | Kinetic Load Meter | Individual machine | Running load in SU at actual shaft speed, zero when stopped | Stressometer | Iron ingot |
-| Generator Output Meter | Active source | Individual generated capacity in SU | Stressometer | Observer |
+| Kinetic Generator Output Meter | Active source | Individual generated capacity in SU | Stressometer | Observer |
 | Stress Load Gauge | Stressometer | Demand and total generation in SU | Stressometer | Redstone |
 | Ten-Second Reserve Gauge | Stressometer | Lowest spare SU recorded at this Stressometer over 200 consecutive ticks | Stressometer | Gold ingot |
 | Overstress Trip Relay | Stressometer | Whether demand exceeds generation | Stressometer | Redstone torch |
-| Belt Throughput Meter | Powered Legacy Belt | Observed items crossing the middle per 20 ticks | Speedometer | Legacy Belt |
+| Belt Throughput Meter | Side rail of a powered Legacy Belt | Observed items crossing the middle per 20 ticks | Speedometer | Legacy Belt |
 | Press Cycle Gauge | Mechanical press | Progress on the native 1,280-step scale | Speedometer | Piston |
 | Mechanical Processing Meter | Mechanical press or millstone | Completed strokes or milling recipes per 20 ticks | Speedometer | Hopper |
 

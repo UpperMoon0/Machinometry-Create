@@ -13,6 +13,9 @@ abstract class Goggles implements IHaveGoggleInformation {
         ProbeBlockEntity probe = (ProbeBlockEntity) (Object) this;
         tooltip.add(probe.getBlockState().getBlock().getName());
         tooltip.add(probe.display());
+        String key = probe.getBlockState().getBlock().getDescriptionId();
+        if (key.startsWith("block.machinometry_create."))
+            tooltip.add(new net.minecraft.util.text.TranslationTextComponent(key + ".scope"));
         return true;
     }
 }

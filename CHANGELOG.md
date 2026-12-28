@@ -2,6 +2,7 @@
 
 ## 0.0.1 — Unreleased
 
+- Added housing-specific collision shapes, measurement scope for computer readings and support for rotating alarm outputs when pasting with the Gauge Configurator.
 - Each instrument has its own Ponder lesson on supported versions. Create 6 Display Links can read all Machinometry gauges.
 - Added read-only Lua access through the optional Machinometry computer interface.
 - Replaced cropped mechanism symbols with full-size markings on the mounting plates.

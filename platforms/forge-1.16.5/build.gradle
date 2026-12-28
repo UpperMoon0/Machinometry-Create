@@ -76,3 +76,4 @@ publishing.publications.mavenJava.pom.withXml {
     root.dependencies.toList().each { root.remove(it) }
 }
 tasks.withType(GenerateModuleMetadata).configureEach { enabled = false }
+compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/HousingModels.java') }

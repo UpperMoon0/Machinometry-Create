@@ -30,7 +30,7 @@ final class ReserveWindow {
         }
         if (observed == 0 || tick != lastTick + 1) {
             head = size = observed = 0;
-            reading = Reading.unavailable();
+            reading = Reading.warmingUp();
         }
         lastTick = tick;
 

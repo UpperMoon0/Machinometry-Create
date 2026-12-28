@@ -378,6 +378,13 @@ for name, *_ in DIALS:
         legacy_lang[key] = lang[key]
         legacy_lang[key+'.scope'] = SCOPES[name]
 lang[MOD+'.display_source.instrument_reading'] = 'Instrument Reading'
+help_text = json.loads((ROOT / 'tools/tooltips.json').read_text())
+assert set(help_text) == {dial[0] for dial in DIALS}
+for name, (mount, scope) in help_text.items():
+    help_keys = {f'tooltip.{MOD}.{name}.mount': mount, f'tooltip.{MOD}.{name}.scope': scope}
+    lang.update(help_keys)
+    if name in legacy_names:
+        legacy_lang.update(help_keys)
 write(legacy_root / 'assets' / MOD / 'lang/en_us.json', legacy_lang)
 write(ART / 'lang/en_us.json', lang)
 for path in (ROOT / 'platforms').iterdir():

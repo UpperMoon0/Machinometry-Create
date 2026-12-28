@@ -80,7 +80,7 @@ public final class PumpDelivery {
             observed.put(network, events);
         }
         java.math.BigInteger amount = events.read(tick);
-        return amount == null ? Reading.unavailable() : Reading.of(amount);
+        return amount == null ? Reading.warmingUp() : Reading.of(amount);
     }
 
     public static void reset(World level, FluidNetwork network) {

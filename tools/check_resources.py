@@ -190,6 +190,7 @@ def verify():
     for name in names:
         assert f'block.{MOD}.{name}' in translations
         assert translations[f'block.{MOD}.{name}.scope']
+        assert all(f'tooltip.{MOD}.{name}.{field}' in translations for field in ('mount', 'scope'))
         definition = load(ART / f'blockstates/{name}.json')
         if name in MOUNTS | PIPES:
             assert definition == {'multipart': list(parts(name))}, name
@@ -267,6 +268,7 @@ def verify():
                       if old else load(language / 'en_us.json').keys())
             for dial in dials:
                 assert ('tile.' if old else 'block.') + MOD + '.' + dial + '.scope' in scopes
+                assert all(f'tooltip.{MOD}.{dial}.{field}' in scopes for field in ('mount', 'scope'))
                 recipe = load(data / f'recipes/{dial}.json')
                 assert recipe['result']['item'] == f'{MOD}:{dial}'
                 keys.add(json.dumps(recipe['key'], sort_keys=True) if old else recipe_key(dial, recipe))

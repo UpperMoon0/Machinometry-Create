@@ -135,3 +135,4 @@ tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
     }
 }
 jar { manifest { attributes 'FMLCorePlugin': 'com.nstut.machinometry.create.core.LoadingPlugin', 'FMLCorePluginContainsFMLMod': 'true' } }
+compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/HousingModels.java') }

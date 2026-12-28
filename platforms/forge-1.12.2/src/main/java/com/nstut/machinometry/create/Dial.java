@@ -5,6 +5,7 @@ import com.melonstudios.createlegacy.tileentity.TileEntityBeltLegacy;
 import com.melonstudios.createlegacy.tileentity.TileEntityPress;
 import com.melonstudios.createlegacy.tileentity.TileEntityStressometer;
 import com.nstut.machinometry.api.Instrument;
+import com.nstut.machinometry.api.MeasurementProfile;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.Reading;
 import java.lang.reflect.Field;
@@ -18,17 +19,28 @@ import net.minecraft.world.WorldServer;
 import static com.nstut.machinometry.api.Reading.unavailable;
 
 enum Dial {
-    NETWORK_ACTIVITY_GAUGE("members", 64),
-    PRECISION_TACHOMETER("RPM", 256),
-    MACHINE_UPTIME_METER("%", 100),
-    GENERATOR_OUTPUT_METER("SU", 16384),
-    KINETIC_LOAD_METER("SU", 1024),
-    STRESS_LOAD_GAUGE("SU", 16384),
-    STRESS_CAPACITY_GAUGE("SU", 16384),
-    OVERSTRESS_INDICATOR("", 1),
-    BELT_THROUGHPUT_METER("items/s", 64),
-    PRESS_CYCLE_GAUGE("steps", 1280),
-    MECHANICAL_PROCESSING_METER("cycles/s", 4);
+    NETWORK_ACTIVITY_GAUGE("members", 64,
+            new MeasurementProfile("clamp", "network", "count", "none", 0, false)),
+    PRECISION_TACHOMETER("RPM", 256,
+            new MeasurementProfile("clamp", "machine", "rotation", "signed", 0, false)),
+    MACHINE_UPTIME_METER("%", 100,
+            new MeasurementProfile("clamp", "machine", "level", "none", 200, false)),
+    GENERATOR_OUTPUT_METER("SU", 16384,
+            new MeasurementProfile("panel", "machine", "level", "none", 0, false)),
+    KINETIC_LOAD_METER("SU", 1024,
+            new MeasurementProfile("panel", "machine", "level", "none", 0, false)),
+    STRESS_LOAD_GAUGE("SU", 16384,
+            new MeasurementProfile("panel", "network", "level", "none", 0, false)),
+    STRESS_CAPACITY_GAUGE("SU", 16384,
+            new MeasurementProfile("panel", "network", "level", "none", 200, false)),
+    OVERSTRESS_INDICATOR("", 1,
+            new MeasurementProfile("panel", "network", "binary", "none", 0, false)),
+    BELT_THROUGHPUT_METER("items/s", 64,
+            new MeasurementProfile("panel", "boundary", "rate", "none", 20, false)),
+    PRESS_CYCLE_GAUGE("steps", 1280,
+            new MeasurementProfile("panel", "machine", "level", "none", 0, false)),
+    MECHANICAL_PROCESSING_METER("cycles/s", 4,
+            new MeasurementProfile("panel", "machine", "rate", "none", 20, false));
 
     static final String MOD = "machinometry_create";
     private static final Map<TileEntity, DutyCycle> uptime = new WeakHashMap<>();
@@ -55,8 +67,10 @@ enum Dial {
         }
     }
 
-    Dial(String unit, int scale) {
+    Dial(String unit, int scale, MeasurementProfile profile) {
         instrument = new Instrument(MOD + ":" + path(), unit, BigDecimal.valueOf(scale));
+        profile.register(instrument);
+        com.nstut.machinometry.api.Housing.register(instrument, HousingModels.boxes(instrument.id()));
     }
 
     String path() { return name().toLowerCase(Locale.ROOT); }
@@ -81,7 +95,7 @@ enum Dial {
             case MACHINE_UPTIME_METER:
                 int active = uptime.computeIfAbsent(tile, k -> new DutyCycle())
                         .sample(world.getTotalWorldTime(), member.speed() != 0);
-                return active < 0 ? unavailable() : percent[active];
+                return active < 0 ? Reading.warmingUp() : percent[active];
             case GENERATOR_OUTPUT_METER:
                 // Furnace engines inspect neighbouring blocks. Skip chunk boundaries
                 // when the complete source neighbourhood is unavailable.

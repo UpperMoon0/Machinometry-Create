@@ -1,0 +1,90 @@
+{
+  "precision_tachometer": [
+    "Clamp to a shaft and keep both ends clear.",
+    "Signed speed at this shaft."
+  ],
+  "stress_load_gauge": [
+    "Clamp to a driven shaft.",
+    "Network demand against generated capacity."
+  ],
+  "stress_capacity_gauge": [
+    "Clamp to a driven shaft.",
+    "Lowest network reserve over 10 seconds."
+  ],
+  "kinetic_load_meter": [
+    "Mount against a driven machine.",
+    "Stress consumed by this machine alone."
+  ],
+  "overstress_indicator": [
+    "Clamp to a shaft on the monitored network.",
+    "Overloaded (1) or within capacity (0)."
+  ],
+  "generator_output_meter": [
+    "Mount on the generator housing.",
+    "Stress capacity supplied by this generator."
+  ],
+  "network_activity_gauge": [
+    "Clamp to a shaft on the monitored network.",
+    "Rotating members across this network."
+  ],
+  "belt_throughput_meter": [
+    "Clip to the side of a bare middle belt segment.",
+    "Items crossing either way in the last 20 ticks."
+  ],
+  "press_cycle_gauge": [
+    "Mount against a Mechanical Press.",
+    "Current stroke of this press."
+  ],
+  "mechanical_processing_meter": [
+    "Mount on a press or millstone.",
+    "Cycles completed here in the last 20 ticks."
+  ],
+  "pump_pressure_gauge": [
+    "Clamp onto a straight outlet pipe.",
+    "Discharge pressure here, independent of flow."
+  ],
+  "fluid_tank_gauge": [
+    "Attach to a storage tank.",
+    "Combined contents of the connected tank."
+  ],
+  "boiler_water_gauge": [
+    "Attach to a boiler tank fed by a pump.",
+    "Peak water supply to this boiler per tick."
+  ],
+  "boiler_heat_gauge": [
+    "Attach to a boiler tank above burners.",
+    "Heat supplied to this boiler."
+  ],
+  "boiler_level_gauge": [
+    "Attach to a boiler with an engine.",
+    "Effective level after water, heat and size limits."
+  ],
+  "engine_efficiency_meter": [
+    "Mount on the boiler feeding the engine.",
+    "Efficiency per engine on this boiler."
+  ],
+  "factory_status_gauge": [
+    "Attach to a Factory Gauge with active panels.",
+    "Satisfied panels on this Factory Gauge."
+  ],
+  "stock_link_indicator": [
+    "Attach to a Factory Gauge.",
+    "Panels waiting for stock links on this gauge."
+  ],
+  "package_logistics_meter": [
+    "Mount against a Packager.",
+    "Packages completed here in the last 20 ticks."
+  ],
+  "railway_cargo_meter": [
+    "Mount on the stationary storage interface.",
+    "Successful transfers here in the last 20 ticks."
+  ],
+  "machine_uptime_meter": [
+    "Clamp to a shaft on the drive.",
+    "Time spinning here over the last 10 seconds."
+  ],
+  "pump_flow_meter": [
+    "Clamp to a straight, unbranched intake pipe.",
+    "All outlet deliveries over the last 20 ticks."
+  ]
+}

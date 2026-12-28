@@ -24,7 +24,7 @@ public final class Observations {
             channels.put(channel, window);
         }
         BigInteger count = window.read(tick);
-        return count == null ? Reading.unavailable() : Reading.of(count);
+        return count == null ? Reading.warmingUp() : Reading.of(count);
     }
 
     public static void event(BlockEntity machine) {

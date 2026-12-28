@@ -32,7 +32,9 @@ final class InstrumentDisplaySource extends SingleLineDisplaySource {
         if (!context.level().hasChunkAt(context.getSourcePos())) return Component.literal("--");
         var entity = context.getSourceBlockEntity();
         if (entity == null || entity.isRemoved()) return Component.literal("--");
-        return Component.literal(InstrumentDisplayText.format(ComputerReadings.read(entity)));
+        String label = context.sourceConfig().getString("Label");
+        int columns = stats.maxColumns() - (label.isEmpty() ? 0 : label.length() + 1);
+        return Component.literal(InstrumentDisplayText.fit(ComputerReadings.read(entity), columns));
     }
 
     @Override

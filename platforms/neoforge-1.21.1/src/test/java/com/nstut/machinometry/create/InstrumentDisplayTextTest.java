@@ -26,6 +26,20 @@ class InstrumentDisplayTextTest {
     }
 
     @Test
+    void narrowRowsRetainSignAndUnitOrMarkOverflow() {
+        Map<String, Object> rate = Map.of("available", true, "valueExact", "-12345678", "unit", "FE/t");
+        assertEquals("-12345678 FE/t", InstrumentDisplayText.fit(rate, 14));
+        assertEquals("~-1.23E7 FE/t", InstrumentDisplayText.fit(rate, 13));
+        assertEquals("~-1E7 FE/t", InstrumentDisplayText.fit(rate, 10));
+        assertEquals("#", InstrumentDisplayText.fit(rate, 9));
+        assertEquals("--", InstrumentDisplayText.fit(Map.of("available", false), 2));
+        assertEquals("1E6 mB", InstrumentDisplayText.fit(Map.of(
+                "available", true, "valueExact", "1000000", "unit", "mB"), 6));
+        assertEquals("~10 RPM", InstrumentDisplayText.fit(Map.of(
+                "available", true, "valueExact", "9.9999", "unit", "RPM"), 7));
+    }
+
+    @Test
     void tickUnitsApplyOnlyToFoundationFlowSamples() {
         assertEquals("8 droplets/t", InstrumentDisplayText.format(Map.of(
                 "available", true, "valueExact", "8", "unit", "droplets", "kind", "flow", "totalExact", "300")));

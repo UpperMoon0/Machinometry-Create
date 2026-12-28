@@ -26,7 +26,7 @@ With Machinometry: Create and Create 6 on Minecraft 1.20.1 or 1.21.1, you can sh
 3. Hold a Display Link and right-click the board to select the destination.
 4. Without sneaking, place the link on a free face of the gauge. Open the link, choose **Instrument Reading**, select a row and confirm.
 
-The link refreshes once per second. It follows the selected interval on compatible foundation flow meters. Older meters show the last completed tick with a /t suffix, so a short burst can fall between refreshes. Two dashes mean the reading is unavailable. Keep the gauge, machine and display loaded and within Create’s link range. For a warning lamp, use the alarm output at the gauge.
+The link refreshes once per second. It follows the selected interval on compatible foundation flow meters. Older meters show the last completed tick with a /t suffix, so a short burst can fall between refreshes. On short rows, a power of ten can save space. For example, `1E6 mB` means 1,000,000 mB. A leading `~` marks a rounded number. If even that cannot fit with its sign and unit, `#` signals overflow. Shorten the label or extend the board. Two dashes mean the reading is unavailable. Keep the gauge, machine and display loaded and within Create’s link range. For a warning lamp, use the alarm output at the gauge.
 
 The Create editions for 1.12.2 and 1.16.5 lack Display Links. Use a comparator or wire a lamp to the gauge there.
 

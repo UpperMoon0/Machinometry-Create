@@ -35,4 +35,13 @@ if (providers.gradleProperty('gameTests').isPresent()) {
         eula = false
     }
     sourceSets.gametest.java.srcDir '../../shared/src/fixtures/java'
+    // Create registers its own cases in this same process. Keep all failures
+    // fatal and write per-case results even if the combined suite fails.
+    def report = layout.buildDirectory.file('game-tests.xml').get().asFile
+    tasks.withType(JavaExec).matching { it.name == 'runGameTest' }.configureEach {
+        systemProperty 'fabric-api.gametest.report-file', report.absolutePath
+        doFirst {
+            if (report.exists() && !report.delete()) throw new GradleException("Cannot clear stale report: $report")
+        }
+    }
 }

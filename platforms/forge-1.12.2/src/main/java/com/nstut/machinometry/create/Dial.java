@@ -112,12 +112,12 @@ enum Dial {
             case MECHANICAL_PROCESSING_METER:
                 if (tile instanceof MillstoneEvents.Instrumented) {
                     int rate = MillstoneEvents.sample(tile, world.getTotalWorldTime());
-                    return rate < 0 ? unavailable() : Reading.of(rate);
+                    return rate < 0 ? Reading.warmingUp() : Reading.of(rate);
                 }
                 if (!(tile instanceof TileEntityPress)) return unavailable();
                 int cycles = presses.computeIfAbsent(tile, k -> new PressWindow())
                         .sample(world.getTotalWorldTime(), ((TileEntityPress) tile).getProgress());
-                return cycles < 0 ? unavailable() : Reading.of(cycles);
+                return cycles < 0 ? Reading.warmingUp() : Reading.of(cycles);
             default:
                 return stress(tile);
         }

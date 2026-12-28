@@ -46,6 +46,6 @@ final class LegacyBelt {
             }
         }
         long rate = window.rate();
-        return rate < 0 ? Reading.unavailable() : Reading.of(rate);
+        return rate < 0 ? Reading.warmingUp() : Reading.of(rate);
     }
 }

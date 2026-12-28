@@ -35,6 +35,9 @@ class InstrumentDisplayTextTest {
         assertEquals("--", InstrumentDisplayText.fit(Map.of("available", false), 2));
         assertEquals("1E6 mB", InstrumentDisplayText.fit(Map.of(
                 "available", true, "valueExact", "1000000", "unit", "mB"), 6));
+        var fluid = Map.<String, Object>of("available", true, "valueExact", "250000", "unit", "droplets/s");
+        assertEquals("250000 droplets/s", InstrumentDisplayText.fit(fluid, 17));
+        assertEquals("250000 dr/s", InstrumentDisplayText.fit(fluid, 13));
         assertEquals("~10 RPM", InstrumentDisplayText.fit(Map.of(
                 "available", true, "valueExact", "9.9999", "unit", "RPM"), 7));
     }

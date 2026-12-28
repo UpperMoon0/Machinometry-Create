@@ -20,6 +20,16 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.item.Items;
 
 public final class FabricFactoryTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void collarAxes(GameTestHelper helper) {
+        IndustrialFixtures.collarAxes(helper);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 130)
+    public void beltCrossing(GameTestHelper helper) {
+        IndustrialFixtures.beltCrossing(helper);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
     public void displayLink(GameTestHelper helper) {
         IndustrialFixtures.displayLink(helper);

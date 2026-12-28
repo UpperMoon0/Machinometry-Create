@@ -2,6 +2,11 @@ package com.nstut.machinometry.create;
 
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltBlock;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltPart;
+import com.simibubi.create.content.kinetics.belt.BeltSlope;
+import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
@@ -25,6 +30,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.DirectionalPlaceContext;
+import com.simibubi.create.content.trains.display.FlapDisplayBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -63,6 +70,17 @@ final class IndustrialFixtures {
         link.target(sign);
         link.activeSource = source;
         link.getSourceConfig().putString("Label", "A");
+        // A separate drive keeps the board running even while the sensed shaft is stopped.
+        var board = shaft.south().above();
+        for (int i = 0; i < 3; ++i)
+            level.setBlockAndUpdate(board.west(i), AllBlocks.DISPLAY_BOARD.getDefaultState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var cog = board.west(2).below();
+        level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+        level.setBlockAndUpdate(cog.south(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.NORTH));
+        ((CreativeMotorBlockEntity) level.getBlockEntity(cog.south())).generatedSpeed.setValue(64);
         helper.runAfterDelay(40, () -> {
             var tachometer = (ProbeBlockEntity) level.getBlockEntity(probe);
             var target = (SignBlockEntity) level.getBlockEntity(sign);
@@ -71,8 +89,45 @@ final class IndustrialFixtures {
             String actual = target.getFrontText().getMessage(0, false).getString();
             String expected = "A " + tachometer.reading().value().toPlainString() + " RPM";
             helper.assertTrue(expected.equals(actual), "Sign expected " + expected + ", got " + actual);
+            var controller = (FlapDisplayBlockEntity) level.getBlockEntity(board);
+            helper.assertTrue(controller.isController && controller.xSize == 3 && controller.isRunning,
+                    "The independent three-tile board must be powered");
+            link.target(board);
+            link.getSourceConfig().remove("Label");
+            link.updateGatheredData();
+            // The client goggles mixin displays this exact component.
+            helper.assertTrue(boardText(controller).equals(tachometer.display().getString())
+                    && boardText(controller).equals(expected.substring(2)), "Board, sign and dial disagree");
+            link.getSourceConfig().putString("Label", "123456789");
+            link.updateGatheredData();
+            helper.assertTrue("#".equals(boardText(controller)), "Narrow value lost its overflow marker");
+            link.getSourceConfig().putString("Label", "A very long shaft label");
+            link.updateGatheredData();
+            helper.assertTrue(boardText(controller).equals(tachometer.display().getString()),
+                    "An oversized label hid the reading");
+            link.getSourceConfig().remove("Label");
+            level.removeBlock(shaft.west(), false);
+        });
+        helper.runAfterDelay(55, () -> {
+            var controller = (FlapDisplayBlockEntity) level.getBlockEntity(board);
+            link.updateGatheredData();
+            var tachometer = (ProbeBlockEntity) level.getBlockEntity(probe);
+            helper.assertTrue(tachometer.reading().available() && tachometer.reading().value().signum() == 0
+                    && controller.isRunning && boardText(controller).equals(tachometer.reading().value().toPlainString() + " RPM"),
+                    "Stopped shaft should report zero RPM, got " + boardText(controller));
+            level.removeBlock(shaft, false);
+        });
+        helper.runAfterDelay(70, () -> {
+            var controller = (FlapDisplayBlockEntity) level.getBlockEntity(board);
+            link.updateGatheredData();
+            helper.assertTrue("--".equals(boardText(controller)), "Removed shaft left stale RPM on the board");
             helper.succeed();
         });
+    }
+
+    private static String boardText(FlapDisplayBlockEntity board) {
+        var sections = board.getLines().get(0).getSections();
+        return sections.get(sections.size() - 1).getText().getString();
     }
 
     static void processing(GameTestHelper helper, boolean mixing) {
@@ -261,6 +316,102 @@ final class IndustrialFixtures {
             helper.assertTrue(!Gauge.FACTORY_STATUS_GAUGE.sample(level, board).available()
                     && !Gauge.STOCK_LINK_INDICATOR.sample(level, board).available(), "Empty panel reported status");
             helper.succeed();
+        });
+    }
+
+    static void collarAxes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var center = helper.absolutePos(new BlockPos(2, 2, 2));
+        var remote = center.east(4096);
+        helper.assertTrue(!level.hasChunkAt(remote), "Expected an unloaded test location");
+        var pump = AllBlocks.MECHANICAL_PUMP.get();
+        var detached = pump.newBlockEntity(remote, pump.defaultBlockState());
+        helper.assertTrue(detached != null && !Gauge.PUMP_FLOW_METER.sample(level, detached).available()
+                && !Gauge.PUMP_PRESSURE_GAUGE.sample(level, detached).available()
+                && !level.hasChunkAt(remote), "An unavailable pump triggered a chunk load or a stale reading");
+        for (var axis : Direction.Axis.values()) {
+            for (var gauge : new Gauge[]{Gauge.PRECISION_TACHOMETER, Gauge.PUMP_FLOW_METER}) {
+                var host = gauge == Gauge.PRECISION_TACHOMETER
+                        ? AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, axis)
+                        : AllBlocks.FLUID_PIPE.get().getAxisState(axis);
+                level.setBlockAndUpdate(center, host);
+                var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(Gauge.ID + ":" + gauge.path));
+                for (var face : Direction.values()) {
+                    var pos = center.relative(face);
+                    var state = block.getStateForPlacement(new DirectionalPlaceContext(level, pos,
+                            face.getOpposite(), new ItemStack(block), face));
+                    if (axis == face.getAxis()) {
+                        helper.assertTrue(state == null, "Host end cap accepted on " + face);
+                        continue;
+                    }
+                    helper.assertTrue(state != null && state.getValue(ProbeBlock.FACING) == face
+                            && state.getValue(GaugeMount.CLAMP).name().equals(axis.name()),
+                            "Incorrect collar on " + gauge + " " + axis + " facing " + face);
+                    level.setBlockAndUpdate(pos, state);
+                    helper.assertTrue(level.getBlockState(center).equals(host), "Native connections changed");
+                    level.removeBlock(pos, false);
+                }
+                level.removeBlock(center, false);
+            }
+        }
+        helper.succeed();
+    }
+
+    static void beltCrossing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var belt = AllBlocks.BELT.getDefaultState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+                .setValue(BeltBlock.SLOPE, BeltSlope.HORIZONTAL);
+        level.setBlockAndUpdate(pos.west(), belt.setValue(BeltBlock.PART, BeltPart.START));
+        level.setBlockAndUpdate(pos, belt.setValue(BeltBlock.PART, BeltPart.MIDDLE));
+        level.setBlockAndUpdate(pos.east(), belt.setValue(BeltBlock.PART, BeltPart.END));
+        BeltBlock.initBelt(level, pos);
+        level.setBlockAndUpdate(pos.west().north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.SOUTH));
+        var segment = (BeltBlockEntity) level.getBlockEntity(pos);
+        var meter = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(
+                Gauge.ID + ":" + Gauge.BELT_THROUGHPUT_METER.path));
+        helper.assertTrue(meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.above(),
+                Direction.DOWN, new ItemStack(meter), Direction.UP)) == null, "Never block the cargo path");
+        var mounted = meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.north(),
+                Direction.SOUTH, new ItemStack(meter), Direction.NORTH));
+        helper.assertTrue(mounted != null && mounted.getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                "Belt fork must fit transverse to the moving belt");
+        level.setBlockAndUpdate(pos.north(), mounted);
+        helper.runAfterDelay(10, () -> Gauge.BELT_THROUGHPUT_METER.sample(level, segment));
+        helper.runAfterDelay(35, () -> {
+            var controller = segment.getControllerBE();
+            float speed = controller.getDirectionAwareBeltMovementSpeed();
+            helper.assertTrue(speed != 0, "Belt drive failed");
+            var stack = new TransportedItemStack(new ItemStack(Items.IRON_INGOT, 13));
+            stack.beltPosition = 1.5f - speed * 3;
+            controller.getInventory().addItem(stack);
+        });
+        helper.runAfterDelay(49, () -> {
+            var rate = Gauge.BELT_THROUGHPUT_METER.sample(level, segment);
+            var probe = (ProbeBlockEntity) level.getBlockEntity(pos.north());
+            helper.assertTrue(probe != null && probe.reading().available() && probe.reading().value().intValueExact() == 13,
+                    "The mounted sensor must register the passing stack");
+            helper.assertTrue(rate.available() && rate.value().intValueExact() == 13,
+                    "Expected one stack of thirteen across the midpoint, got " + rate);
+            var motor = (CreativeMotorBlockEntity) level.getBlockEntity(pos.west().north());
+            var controller = segment.getControllerBE();
+            float forward = controller.getDirectionAwareBeltMovementSpeed();
+            motor.generatedSpeed.setValue(-motor.generatedSpeed.getValue());
+            helper.runAfterDelay(42, () -> {
+                float reverse = controller.getDirectionAwareBeltMovementSpeed();
+                helper.assertTrue(forward * reverse < 0, "Belt failed to reverse");
+                var stack = new TransportedItemStack(new ItemStack(Items.COPPER_INGOT, 7));
+                stack.beltPosition = 1.5f - reverse * 3;
+                controller.getInventory().addItem(stack);
+            });
+            helper.runAfterDelay(58, () -> {
+                var reversed = probe.reading();
+                helper.assertTrue(reversed.available() && reversed.value().intValueExact() == 7,
+                        "Expected seven reverse crossings after the first stack expired, got " + reversed);
+                helper.succeed();
+            });
         });
     }
 }

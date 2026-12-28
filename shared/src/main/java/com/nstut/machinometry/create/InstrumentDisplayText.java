@@ -8,11 +8,21 @@ import java.util.Map;
 final class InstrumentDisplayText {
     private InstrumentDisplayText() {}
 
+    static boolean labelFits(String label, int columns) {
+        return !label.isEmpty() && label.length() + 3 <= columns;
+    }
+
     static String fit(Map<String, Object> sample, int columns) {
         String line = format(sample);
         if (line.length() <= columns || "--".equals(line)) return line;
         int split = line.indexOf(' ');
         String suffix = split < 0 ? "" : line.substring(split);
+        // Fabric uses droplets. Keep their native count on a short flap row,
+        // with the same abbreviation as the Ponder lesson.
+        if (suffix.equals(" droplets") || suffix.equals(" droplets/s") || suffix.equals(" droplets/t")) {
+            suffix = " dr" + suffix.substring(" droplets".length());
+            if (split + suffix.length() <= columns) return line.substring(0, split) + suffix;
+        }
         int budget = columns - suffix.length();
         if (budget < 1) return "#";
         BigDecimal value;

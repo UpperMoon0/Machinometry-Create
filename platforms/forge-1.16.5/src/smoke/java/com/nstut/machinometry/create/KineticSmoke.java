@@ -4,6 +4,15 @@ import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.content.contraptions.base.KineticTileEntity;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.BlockState;
+import net.minecraft.fluid.Fluids;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import com.simibubi.create.content.contraptions.fluids.tank.FluidTankTileEntity;
+import com.simibubi.create.content.contraptions.relays.belt.BeltBlock;
+import com.simibubi.create.content.contraptions.relays.belt.BeltPart;
+import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
+import com.simibubi.create.content.contraptions.relays.belt.transport.TransportedItemStack;
 import net.minecraft.tileentity.FurnaceTileEntity;
 import com.simibubi.create.content.contraptions.components.flywheel.engine.EngineBlock;
 import net.minecraft.entity.item.ItemEntity;
@@ -42,6 +51,7 @@ public final class KineticSmoke {
     private static boolean sawIdle;
     private static boolean milled;
     private static boolean mixed;
+    private static int volume;
 
     private static void motor(ServerWorld level, BlockPos pos) {
         level.setBlockAndUpdate(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
@@ -71,7 +81,29 @@ public final class KineticSmoke {
         BlockPos dock = shaft.west(4);
         BlockPos mixer = shaft.north(5);
         BlockPos mill = mixer.west(3);
+        BlockPos belt = shaft.east(4).north(4);
+        BlockPos pump = shaft.east(5).south(3);
         if (++age == 1) {
+            BlockState span = AllBlocks.BELT.getDefaultState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
+            level.setBlockAndUpdate(belt.west(), span.setValue(BeltBlock.PART, BeltPart.START));
+            level.setBlockAndUpdate(belt, span.setValue(BeltBlock.PART, BeltPart.MIDDLE));
+            level.setBlockAndUpdate(belt.east(), span.setValue(BeltBlock.PART, BeltPart.END));
+            BeltBlock.initBelt(level, belt);
+            level.setBlockAndUpdate(belt.west().north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(BlockStateProperties.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(belt.north(), ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(Gauge.ID, "belt_throughput_meter")).defaultBlockState());
+            level.setBlockAndUpdate(pump.west(), AllBlocks.FLUID_TANK.getDefaultState());
+            level.setBlockAndUpdate(pump.east(), AllBlocks.FLUID_TANK.getDefaultState());
+            level.setBlockAndUpdate(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                    .setValue(BlockStateProperties.FACING, Direction.EAST));
+            level.setBlockAndUpdate(pump.south(), AllBlocks.COGWHEEL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+            level.setBlockAndUpdate(pump.south().west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(BlockStateProperties.FACING, Direction.EAST));
+            level.setBlockAndUpdate(pump.north(), ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(Gauge.ID, "pump_flow_meter")).defaultBlockState());
             motor(level, mill.below());
             level.setBlockAndUpdate(mill, AllBlocks.MILLSTONE.getDefaultState());
             motor(level, mixer.east().below());
@@ -116,6 +148,8 @@ public final class KineticSmoke {
                     new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(press.below(2), Blocks.STONE.defaultBlockState());
         } else if (age == 26) {
+            ((FluidTankTileEntity) level.getBlockEntity(pump.west())).getTankInventory()
+                    .fill(new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE);
             ((MillstoneTileEntity) level.getBlockEntity(mill)).inputInv.setStackInSlot(0, new ItemStack(Items.WHEAT));
             BasinTileEntity basin = (BasinTileEntity) level.getBlockEntity(mixer.below(2));
             basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.RED_DYE));
@@ -126,6 +160,13 @@ public final class KineticSmoke {
             cargo.inventory = new ContraptionInvWrapper(new ItemStackHandler(1));
             ((PortableItemInterfaceTileEntity) level.getBlockEntity(dock)).startTransferringTo(cargo, 1);
         } else if (age == 40) {
+            BeltTileEntity controller = ((BeltTileEntity) level.getBlockEntity(belt)).getControllerTE();
+            float speed = controller.getDirectionAwareBeltMovementSpeed();
+            check(speed != 0 && level.getBlockState(belt.north()).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+                    "Missing belt drive or saddle");
+            TransportedItemStack stack = new TransportedItemStack(new ItemStack(Items.IRON_INGOT, 7));
+            stack.beltPosition = 1.5f - speed * 3;
+            controller.getInventory().addItem(stack);
             IItemHandler handler = level.getBlockEntity(dock).getCapability(
                     CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).orElseThrow(AssertionError::new);
             ItemStack parcel = new ItemStack(Items.IRON_INGOT, 42);
@@ -149,10 +190,23 @@ public final class KineticSmoke {
             workpiece.setNeverPickUp();
             level.addFreshEntity(workpiece);
         } else if (age == 55 || age == 75) {
+            ProbeBlockEntity counter = (ProbeBlockEntity) level.getBlockEntity(belt.north());
+            check(counter.reading().available() && counter.reading().value().intValueExact() == (age == 55 ? 7 : 0),
+                    "Belt throughput at " + age + " ticks: " + counter.reading());
             ProbeBlockEntity meter = (ProbeBlockEntity) level.getBlockEntity(dock.north());
             check(meter.reading().available() && meter.reading().value().intValueExact() == (age == 55 ? 3 : 0),
                     "Wrong committed operation count at " + age + " ticks");
         } else if (age > 40 && age < 230) {
+            if (age == 105 || age == 125) {
+                int amount = ((FluidTankTileEntity) level.getBlockEntity(pump.east())).getTankInventory().getFluidAmount();
+                if (age == 105) volume = amount;
+                else {
+                    ProbeBlockEntity flow = (ProbeBlockEntity) level.getBlockEntity(pump.north());
+                    check(amount > volume && flow.reading().available()
+                            && flow.reading().value().intValueExact() == amount - volume,
+                            "Expected " + (amount - volume) + " mB/s from driven pump, got " + flow.reading());
+                }
+            }
             milled = completed(level, mill, milled);
             mixed = completed(level, mixer, mixed);
             ProbeBlockEntity rate = (ProbeBlockEntity) level.getBlockEntity(press.north());
@@ -176,8 +230,12 @@ public final class KineticSmoke {
             check(workpiece.getItem().getItem() == ForgeRegistries.ITEMS.getValue(
                     new ResourceLocation("create:iron_sheet")), "Missing iron sheet");
             check(sawCycle && sawIdle, "Failed to observe cycle and return to idle");
+            level.setBlockAndUpdate(shaft.west(), Blocks.AIR.defaultBlockState());
+        } else if (age == 250) {
+            ProbeBlockEntity speed = (ProbeBlockEntity) level.getBlockEntity(shaft.north());
+            check(speed.reading().available() && speed.reading().value().signum() == 0, "Stopped shaft lost zero RPM");
             level.setBlockAndUpdate(shaft, Blocks.AIR.defaultBlockState());
-        } else if (age == 260) {
+        } else if (age == 270) {
             check(!((ProbeBlockEntity) level.getBlockEntity(shaft.north())).reading().available(), "Stale shaft");
             check(!((ProbeBlockEntity) level.getBlockEntity(engine.north())).reading().available(), "Detached wheel");
             System.out.println("MACHINOMETRY_CREATE_1165_KINETICS_PASS");

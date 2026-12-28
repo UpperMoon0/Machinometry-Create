@@ -177,8 +177,8 @@ public final class Scenes implements PonderPlugin {
     private static Component displayText(Gauge gauge, Reading example) {
         // A three-tile lesson board holds 13 characters. Keep the numeric
         // value and time base intact on Fabric, even for six-digit volumes.
-        String unit = gauge.instrument.unit().replace("droplets", "dr");
-        return Component.literal(InstrumentDisplayText.format(Map.of(
-                "available", true, "valueExact", example.value().toPlainString(), "unit", unit)));
+        String unit = gauge.instrument.unit();
+        return Component.literal(InstrumentDisplayText.fit(Map.of(
+                "available", true, "valueExact", example.value().toPlainString(), "unit", unit), 13));
     }
 }

@@ -1,13 +1,13 @@
 package com.nstut.machinometry.create;
 
+import com.nstut.machinometry.api.ComputerReadings;
 import com.nstut.machinometry.api.ProbeBlock;
+import com.nstut.machinometry.core.RedstoneControl;
+import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.kinetics.belt.BeltBlock;
-import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
-import com.simibubi.create.content.kinetics.belt.BeltPart;
-import com.simibubi.create.content.kinetics.belt.BeltSlope;
-import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +36,47 @@ public final class KineticGameTests {
     @GameTest(template = "workbench", timeoutTicks = 80)
     public static void displayLink(GameTestHelper helper) {
         IndustrialFixtures.displayLink(helper);
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 75)
+    public static void inlineMeterDisplayLink(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("machinometry:item_flow_meter"));
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(ProbeBlock.FACING, Direction.EAST));
+        var meter = level.getBlockEntity(pos);
+        boolean intervals = ComputerReadings.read(meter).containsKey("windowTicks");
+        if (intervals) ((RedstoneControl.Target) meter).control().configure("window=1s");
+        var sign = pos.south();
+        level.setBlockAndUpdate(sign.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(), AllBlocks.DISPLAY_LINK.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        var link = (DisplayLinkBlockEntity) level.getBlockEntity(pos.above());
+        link.target(sign);
+        link.activeSource = DisplaySource.get(ResourceLocation.tryParse("machinometry_create:instrument_reading"));
+        var target = (SignBlockEntity) level.getBlockEntity(sign);
+        helper.runAfterDelay(5, () -> {
+            link.updateGatheredData();
+            String text = target.getFrontText().getMessage(0, false).getString();
+            helper.assertTrue(!intervals || "--".equals(text), "Incomplete window appeared as " + text);
+        });
+        helper.runAfterDelay(24, () -> {
+            var input = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, Direction.WEST);
+            var stack = new ItemStack(Items.IRON_INGOT, 12);
+            helper.assertTrue(input.insertItem(0, stack, true).isEmpty(), "Simulation rejected");
+            helper.assertTrue(input.insertItem(0, stack, false).isEmpty(), "Transfer rejected");
+        });
+        helper.runAfterDelay(36, () -> {
+            link.updateGatheredData();
+            String text = target.getFrontText().getMessage(0, false).getString();
+            String expected = intervals ? "12 items/s" : "0 items/t";
+            helper.assertTrue(expected.equals(text), "Sign expected " + expected + ", got " + text);
+            var barrel = (BarrelBlockEntity) level.getBlockEntity(pos.east());
+            helper.assertTrue(barrel.getItem(0).getCount() == 12, "Display changed the delivered stack");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "workbench", timeoutTicks = 240)
@@ -233,7 +274,7 @@ public final class KineticGameTests {
         });
     }
 
-    @GameTest(template = "workbench", timeoutTicks = 130)
+    @GameTest(template = "workbench", timeoutTicks = 240)
     public static void pumpDelivery(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -259,7 +300,32 @@ public final class KineticGameTests {
                 var rate = Gauge.PUMP_FLOW_METER.sample(level, pump);
                 helper.assertTrue(delivered > 0 && rate.available() && rate.value().intValueExact() == delivered,
                         "Pump " + pump.getSpeed() + " RPM, delivered " + delivered + " mB, gauge " + rate);
-                helper.succeed();
+                // This is the same facing change as a wrench rotation. The original
+                // outlet becomes the intake, so no old deliveries may survive.
+                level.setBlockAndUpdate(pos, level.getBlockState(pos)
+                        .setValue(BlockStateProperties.FACING, Direction.WEST));
+            });
+        });
+        helper.runAfterDelay(115, () -> Gauge.PUMP_FLOW_METER.sample(level, pump));
+        helper.runAfterDelay(140, () -> Gauge.PUMP_FLOW_METER.sample(level, pump));
+        helper.runAfterDelay(155, () -> {
+            int before = input.getTankInventory().getFluidAmount();
+            helper.runAfterDelay(20, () -> {
+                int returned = input.getTankInventory().getFluidAmount() - before;
+                var rate = Gauge.PUMP_FLOW_METER.sample(level, pump);
+                helper.assertTrue(returned > 0 && rate.available() && rate.value().intValueExact() == returned,
+                        "Reversed pump returned " + returned + " mB, got " + rate);
+                var sink = input.getTankInventory();
+                sink.fill(new FluidStack(Fluids.WATER, sink.getCapacity()), IFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(sink.getFluidAmount() == sink.getCapacity(), "Sink was not blocked");
+                int remaining = output.getTankInventory().getFluidAmount();
+                helper.runAfterDelay(30, () -> {
+                    var blocked = Gauge.PUMP_FLOW_METER.sample(level, pump);
+                    helper.assertTrue(output.getTankInventory().getFluidAmount() == remaining
+                            && (!blocked.available() || blocked.value().signum() == 0),
+                            "Blocked outlet counted a transfer: " + blocked);
+                    helper.succeed();
+                });
             });
         });
     }
@@ -365,45 +431,12 @@ public final class KineticGameTests {
     }
 
     @GameTest(template = "workbench", timeoutTicks = 100)
+    public static void collarAxes(GameTestHelper helper) {
+        IndustrialFixtures.collarAxes(helper);
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 130)
     public static void beltCrossing(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
-        var belt = AllBlocks.BELT.getDefaultState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
-                .setValue(BeltBlock.SLOPE, BeltSlope.HORIZONTAL);
-        level.setBlockAndUpdate(pos.west(), belt.setValue(BeltBlock.PART, BeltPart.START));
-        level.setBlockAndUpdate(pos, belt.setValue(BeltBlock.PART, BeltPart.MIDDLE));
-        level.setBlockAndUpdate(pos.east(), belt.setValue(BeltBlock.PART, BeltPart.END));
-        BeltBlock.initBelt(level, pos);
-        level.setBlockAndUpdate(pos.west().north(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.SOUTH));
-        var segment = (BeltBlockEntity) level.getBlockEntity(pos);
-        var meter = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(Gauge.ID,
-                Gauge.BELT_THROUGHPUT_METER.path));
-        helper.assertTrue(meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.above(),
-                Direction.DOWN, new ItemStack(meter), Direction.UP)) == null, "Never block the cargo path");
-        var mounted = meter.getStateForPlacement(new DirectionalPlaceContext(level, pos.north(),
-                Direction.SOUTH, new ItemStack(meter), Direction.NORTH));
-        helper.assertTrue(mounted != null && mounted.getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
-                "Belt fork must fit transverse to the moving belt");
-        level.setBlockAndUpdate(pos.north(), mounted);
-        helper.runAfterDelay(10, () -> Gauge.BELT_THROUGHPUT_METER.sample(level, segment));
-        helper.runAfterDelay(35, () -> {
-            var controller = segment.getControllerBE();
-            float speed = controller.getDirectionAwareBeltMovementSpeed();
-            helper.assertTrue(speed != 0, "Belt drive failed");
-            var stack = new TransportedItemStack(new ItemStack(Items.IRON_INGOT, 13));
-            stack.beltPosition = 1.5f - speed * 3;
-            controller.getInventory().addItem(stack);
-        });
-        helper.runAfterDelay(49, () -> {
-            var rate = Gauge.BELT_THROUGHPUT_METER.sample(level, segment);
-            var probe = (ProbeBlockEntity) level.getBlockEntity(pos.north());
-            helper.assertTrue(probe != null && probe.reading().available() && probe.reading().value().intValueExact() == 13,
-                    "The mounted sensor must register the passing stack");
-            helper.assertTrue(rate.available() && rate.value().intValueExact() == 13,
-                    "Expected one stack of thirteen across the midpoint, got " + rate);
-            helper.succeed();
-        });
+        IndustrialFixtures.beltCrossing(helper);
     }
 }

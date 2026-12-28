@@ -32,6 +32,10 @@ public final class PumpDelivery {
             if (pipe == null || pipe.interfaces == null || pipe.interfaces.size() != 2) return null;
             PipeConnection intake = null;
             for (PipeConnection connection : pipe.interfaces.values()) {
+                // An unloaded neighbour can leave a complete flow cached until
+                // Create rebuilds the route. Only the first discharge is new
+                // here. Further downstream faces point back to visited pipes.
+                if (downstream == null && !level.hasChunkAt(pos.relative(connection.side))) return null;
                 PipeConnection.Flow flow = pipe.getFlow(connection.side);
                 if (flow == null || !flow.complete) return null;
                 if (flow.inbound) {
@@ -53,13 +57,16 @@ public final class PumpDelivery {
     }
 
     static Reading pressure(ServerWorld level, TileEntity target) {
+        if (!level.hasChunkAt(target.getBlockPos())) return Reading.unavailable();
         FluidTransportBehaviour pipe = FluidPropagator.getPipe(level, target.getBlockPos());
         if (pipe == null || pipe.interfaces == null || pipe.interfaces.size() != 2) return Reading.unavailable();
         // Net outward pressure on the discharge face, after Create divides
         // pump pressure across parallel branches. This is not an RPM proxy.
         float pressure = 0;
-        for (PipeConnection face : pipe.interfaces.values())
+        for (PipeConnection face : pipe.interfaces.values()) {
+            if (!level.hasChunkAt(target.getBlockPos().relative(face.side))) return Reading.unavailable();
             pressure = Math.max(pressure, face.comparePressure());
+        }
         return Reading.of(pressure);
     }
 

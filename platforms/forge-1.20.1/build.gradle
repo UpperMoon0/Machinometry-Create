@@ -45,6 +45,8 @@ def forgeTests = tasks.register('generateForgeGameTests', Sync) {
     into layout.buildDirectory.dir('generated/sources/gameTests')
     filter { line -> line.replace('helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, port.getBlockPos(), null)',
                                   'port.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, null).orElse(null)')
+                         .replace('level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, Direction.WEST)',
+                                  'meter.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, Direction.WEST).orElse(null)')
                          .replace('net.neoforged.neoforge.', 'net.minecraftforge.')
                          .replace('ResourceLocation.fromNamespaceAndPath(', 'new ResourceLocation(') }
 }

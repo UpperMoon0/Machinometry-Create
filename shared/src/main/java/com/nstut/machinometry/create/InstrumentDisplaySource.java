@@ -33,13 +33,20 @@ final class InstrumentDisplaySource extends SingleLineDisplaySource {
         var entity = context.getSourceBlockEntity();
         if (entity == null || entity.isRemoved()) return Component.literal("--");
         String label = context.sourceConfig().getString("Label");
-        int columns = stats.maxColumns() - (label.isEmpty() ? 0 : label.length() + 1);
+        int columns = stats.maxColumns();
+        if (InstrumentDisplayText.labelFits(label, columns)) columns -= label.length() + 1;
         return Component.literal(InstrumentDisplayText.fit(ComputerReadings.read(entity), columns));
     }
 
     @Override
     protected boolean allowsLabeling(DisplayLinkContext context) {
-        return true;
+        // Always expose Create's text box in the client. A server-side label
+        // occupying the entire row would suppress even an unavailable reading.
+        if (context.level().isClientSide) return true;
+        String label = context.sourceConfig().getString("Label");
+        var target = context.blockEntity().activeTarget;
+        return label.isEmpty() || target == null
+                || InstrumentDisplayText.labelFits(label, target.provideStats(context).maxColumns());
     }
 
     @Override

@@ -17,9 +17,15 @@ All candidates use Machinometry 0.1.0. The Create 6 binaries were checked agains
 - Forge 1.12.2 uses the unofficial Create Legacy backport. The [later snapshots](https://github.com/Siepert123/create-legacy/tree/rewrite) changed both the package namespace and network implementation. This adapter targets the stable 0.2.0a release only.
 - Fabric 1.21.1 has a development branch but no matching stable release in the Fabric port’s release feed.
 - No matching Create release for Minecraft 26.1.2 or 26.2 was found in either release feed.
-- [Create Tiers](https://github.com/UpperMoon0/Create-Tiers/tree/c9cccac) replaces the capacity returned by Create’s kinetic network with its effective tier limit. The network gauges read Create’s synchronized stress and capacity. Individual generator readings can add up to more than the tier limit.
-- [Create Horse Power CE](https://github.com/UpperMoon0/CreateHorsePower-CE/tree/768f057) implements its crank as a Create generator. The output gauge checks the network’s source map and reads the individual generator’s actual capacity. A crank driven by a neighbour can rotate while providing no power.
-- Both optional integrations were checked against source only. In-game coexistence remains unverified.
+- [Create Tiers](https://github.com/UpperMoon0/Create-Tiers/tree/v0.4.0) replaces the capacity returned by Create’s kinetic network with its effective tier limit. The network gauges read Create’s synchronized stress and capacity. Individual generator readings can add up to more than the tier limit.
+- [Create Horse Power CE](https://github.com/UpperMoon0/CreateHorsePower-CE/tree/v1.3.2) implements its crank as a Create generator. The output gauge checks the network’s source map and reads the individual generator’s actual capacity. A crank driven by a neighbour can rotate while providing no power.
+
+### Testing companion mods
+
+For the NeoForge 1.21.1 companion tests, place the NeoForge JARs from [Create Tiers 0.4.0](https://github.com/UpperMoon0/Create-Tiers/releases/tag/v0.4.0) and [Create Horse Power CE 1.3.2](https://github.com/UpperMoon0/CreateHorsePower-CE/releases/tag/v1.3.2) together in a directory outside the game instance. Run `./gradlew -p platforms/neoforge-1.21.1 -PcompanionMods=/absolute/path/to/jars runGameTestServer`. The build checks the release SHA-256 digests before compiling the optional fixtures. The distributed add-on excludes these tests and carries no dependency on either companion.
+
+A motor drives a shaft upgraded to a 512 SU network cap. The network gauge must follow the limit and its removal while the generator gauge reports the individual source. A horse working a real crank drives a separate network. Its generator dial must agree with the crank’s generated speed and stress coefficient.
+
 
 ## Verification
 
@@ -33,9 +39,9 @@ The 1.16.5 and newer platform builds use Gradle 8.14.3. Run `./gradlew -p platfo
 
 Run `./gradlew -p platforms/fabric-1.20.1 -PgameTests runGameTest` for the Fabric pump fixture. This test mod is separate from the distributed add-on. A powered pump transfers water between tanks. An aborted source fill must leave the tank empty. Once flow stabilizes, the physical meter must match the receiving tank’s growth in droplets over 20 ticks.
 
-The pump, cargo, boiler and stock fixtures passed together in an isolated selection on the pinned Create Fabric build. An earlier run with the pump fixture also registered Create’s own tests. **59 of 61 tests passed.** Create’s `TestItems.attributeFilters` did not find the expected brass block and `TestFluids.thresholdSwitch` still saw a lit lamp after draining. Both failures reproduced in a two-test control without Machinometry or its add-on. The separate add-on pump fixture passed alone. The underlying cause remains open and the full Fabric task still fails.
+The pump, cargo, boiler, stock, millstone and mixer fixtures passed together in an isolated selection on the pinned Create Fabric build. An earlier run with the pump fixture also registered Create’s own tests. **59 of 61 tests passed.** Create’s `TestItems.attributeFilters` did not find the expected brass block and `TestFluids.thresholdSwitch` still saw a lit lamp after draining. Both failures reproduced in a two-test control without Machinometry or its add-on. The separate add-on pump fixture passed alone. The underlying cause remains open and the full Fabric task still fails.
 
-On Create 0.3.2g and Create 6, the processing adapter watches the final return of `Millstone.process` after ingredient consumption and the final return of `applyBasinRecipe` on a Mechanical Mixer after successful application. Both skip early returns. A press over a basin counts only its own completed stroke. The machine tests mill wheat and combine red and yellow dyes into two orange dyes. Both physical meters must report one cycle each.
+On Create 0.3.2g and Create 6, the processing adapter watches the final return of `Millstone.process` after ingredient consumption and the final return of `applyBasinRecipe` on a Mechanical Mixer after successful application. Both skip early returns. A press over a basin counts only its own completed stroke. The machine tests mill wheat and combine red and yellow dyes into two orange dyes. Both physical meters reported one cycle each on NeoForge 1.21.1, Forge 1.20.1 and Fabric 1.20.1.
 
 The pump meter observes FluidNetwork destination fills only at an inbound source endpoint. Forge and NeoForge count the return value of executed fills. Fabric registers a success callback with the inserting transaction. A network change requires a new sampling window.
 

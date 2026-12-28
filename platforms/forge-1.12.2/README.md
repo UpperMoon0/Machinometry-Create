@@ -8,6 +8,7 @@ Fit a Speedometer or Stressometer between two glass panes in the crafting grid. 
 
 | Instrument | Mount on | Reading | Core | Component |
 | --- | --- | --- | --- | --- |
+| Network Activity Gauge | Any kinetic member | Rotating network member count, zero while stopped | Speedometer | Comparator |
 | Precision Tachometer | Any kinetic block | Signed RPM | Speedometer | Redstone |
 | Machine Uptime Meter | Any kinetic block | Rotation time over 200 uninterrupted ticks | Speedometer | Clock |
 | Kinetic Load Meter | Individual machine | Running load in SU at actual shaft speed, zero when stopped | Stressometer | Iron ingot |
@@ -19,11 +20,13 @@ Fit a Speedometer or Stressometer between two glass panes in the crafting grid. 
 | Press Cycle Gauge | Mechanical press | Progress on the native 1,280-step scale | Speedometer | Piston |
 | Mechanical Processing Meter | Mechanical press | Completed strokes per 20 ticks | Speedometer | Hopper |
 
-The three network dials require a **Stressometer** in the shaft line. A Speedometer discards network stress updates. If a generator has stopped or nearby chunks are unloaded the output reading can be unavailable. The stroke counter requires 20 consecutive observed transitions. It measures the return to zero after a full stroke, regardless of item count. This release has no Ponder system.
+The stress demand, headroom and overload dials require a **Stressometer** in the shaft line. A Speedometer discards network stress updates. If a generator has stopped or nearby chunks are unloaded the output reading can be unavailable. The stroke counter requires 20 consecutive observed transitions. It measures the return to zero after a full stroke, regardless of item count. This release has no Ponder system.
 
 The belt meter follows dropped item stacks on a single segment. It counts movement in either direction once a stack reaches the center line. It needs 20 uninterrupted server ticks. It omits crossings if the same entity was not on that segment in the preceding tick or its stack size changed during the crossing. For best results, use a straight section away from presses and pickup points. It measures passage, not delivery into an inventory.
 
 ## Verification
+
+The activity meter observes the existing `NetworkContext.phase3` call to `networkFunc` on Create Legacy 0.2.0a. It reads the completed membership count for watched targets without a second network walk. A moving member without a current observation gives no reading. The client check splits a three-member network and expects the motor to report one member.
 
 The [release source](https://github.com/Siepert123/create-legacy/tree/3d154348f256dbea7706e30fd27674c19220091c/create-legacy-mod/src/main/java/com/melonstudios) defines the network phases in `NetworkContext`. Phase three updates the Stressometer’s protected `lastSU` and `lastMaxSU` snapshots even when overloaded. The adapter reads these fields without rerunning network discovery. It follows the local kinetic tooltip for running load. During overload this differs from the demand that stopped the network. The press clears progress after reaching or exceeding 1,280 steps.
 

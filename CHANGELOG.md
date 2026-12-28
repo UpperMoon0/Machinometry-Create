@@ -6,5 +6,5 @@
 - The Engine Efficiency Meter can read a Steam Engine directly while it drives its powered shaft.
 - Added Engineer’s Goggles readings and introductory Ponder scenes for the Precision Tachometer and Stress Load Gauge.
 - Added a fifteen-instrument edition for Create 0.3.2g on Forge 1.16.5, with a Portable Storage Interface operation counter, native goggles readings, Furnace Engine monitoring through an attached Flywheel and two Ponder scenes.
-- Added ten instruments including a belt crossing meter for the unofficial Create Legacy 0.2.0a backport on Forge 1.12.2.
+- Added eleven instruments including a belt crossing meter and a network activity gauge for the unofficial Create Legacy 0.2.0a backport on Forge 1.12.2.
 - Added survival recipes, alarm indicators and six-direction mounting.

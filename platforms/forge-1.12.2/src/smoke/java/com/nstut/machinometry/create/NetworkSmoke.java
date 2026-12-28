@@ -47,6 +47,7 @@ public final class NetworkSmoke {
             install(world, logger.north(), "machinometry_create:stress_load_gauge", 2);
             install(world, logger.east().north(), "machinometry_create:precision_tachometer", 2);
             install(world, logger.west().north(), "machinometry_create:generator_output_meter", 2);
+            install(world, logger.west().south(), "machinometry_create:network_activity_gauge", 3);
         } else if (age == 32) {
             assertReading(world, belt.south(), 0);
             EntityItem stack = new EntityItem(world, belt.getX() + .8, belt.getY() + .875,
@@ -59,11 +60,13 @@ public final class NetworkSmoke {
             assertReading(world, logger.north(), 16 * 64);
             assertReading(world, logger.east().north(), 64);
             assertReading(world, logger.west().north(), 32767 * 64);
+            assertReading(world, logger.west().south(), 3);
             world.setBlockToAir(logger);
         } else if (age == 75) {
             assertReading(world, belt.south(), 0);
             ProbeBlockEntity probe = (ProbeBlockEntity) world.getTileEntity(logger.north());
             if (probe.reading().available()) throw new AssertionError("Stale stressometer");
+            assertReading(world, logger.west().south(), 1);
             System.out.println("MACHINOMETRY_CREATE_1122_PASS");
             passed = true;
         }

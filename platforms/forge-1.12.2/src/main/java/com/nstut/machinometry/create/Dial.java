@@ -18,6 +18,7 @@ import net.minecraft.world.WorldServer;
 import static com.nstut.machinometry.api.Reading.unavailable;
 
 enum Dial {
+    NETWORK_ACTIVITY_GAUGE("members", 64),
     PRECISION_TACHOMETER("RPM", 256),
     MACHINE_UPTIME_METER("%", 100),
     GENERATOR_OUTPUT_METER("SU", 16384),
@@ -69,6 +70,8 @@ enum Dial {
         if (!(tile instanceof IKineticTileEntity) || tile.isInvalid()) return unavailable();
         IKineticTileEntity member = (IKineticTileEntity) tile;
         switch (this) {
+            case NETWORK_ACTIVITY_GAUGE:
+                return Activity.sample(tile, world.getTotalWorldTime(), member.speed() != 0);
             case PRECISION_TACHOMETER:
                 return Reading.of(member.speed());
             case MACHINE_UPTIME_METER:

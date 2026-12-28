@@ -8,3 +8,4 @@ tile.machinometry_create.overstress_indicator.name=Overstress Indicator
 tile.machinometry_create.press_cycle_gauge.name=Press Cycle Gauge
 tile.machinometry_create.mechanical_processing_meter.name=Mechanical Processing Meter
 tile.machinometry_create.belt_throughput_meter.name=Belt Throughput Meter
+tile.machinometry_create.network_activity_gauge.name=Network Activity Gauge

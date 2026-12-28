@@ -10,7 +10,7 @@ Fit a dial to a shaft, watch a boiler’s water supply, or count items crossing 
 
 ## Installation
 
-This add-on requires Machinometry and Create on both the server and every client. Choose all three files for the same loader and Minecraft version. Fabric also requires Fabric API and the Fabric port of Create. On Forge 1.16.5, install [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459) alongside Create 0.3.2g. The [fifteen legacy instruments](platforms/forge-1.16.5/README.md) cover kinetics, belts, presses, tanks, pumps and contraption cargo. Boiler and logistics instruments require Create 6. For Forge 1.12.2 use the unofficial [Create Legacy edition](platforms/forge-1.12.2/README.md), with ten instruments for kinetic networks, belts and presses. No other Machinometry add-on is required.
+This add-on requires Machinometry and Create on both the server and every client. Choose all three files for the same loader and Minecraft version. Fabric also requires Fabric API and the Fabric port of Create. On Forge 1.16.5, install [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459) alongside Create 0.3.2g. The [fifteen legacy instruments](platforms/forge-1.16.5/README.md) cover kinetics, belts, presses, tanks, pumps and contraption cargo. Boiler and logistics instruments require Create 6. For Forge 1.12.2 use the unofficial [Create Legacy edition](platforms/forge-1.12.2/README.md), with eleven instruments for kinetic networks, belts and presses. No other Machinometry add-on is required.
 
 **Pre-release** — The [compatibility table](COMPATIBILITY.md) identifies candidate combinations. None has completed gameplay acceptance yet.
 

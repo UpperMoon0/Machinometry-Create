@@ -1,12 +1,18 @@
 # Reading the instruments
 
-The sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
+In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Sneak and use to cycle through disabled and 10% steps. The setting belongs to that instrument and survives a world save. The recent average covers up to 60 available samples, taken every ten game ticks (every tick for machine uptime).
+
+## Watching a production line from a control room
+
+Place a Mechanical Processing Meter against a millstone. Place a second Mechanical Processing Meter on the control panel within 64 blocks. Use a compass on the first meter, then on the second within 1,200 game ticks. Both meters need to be loaded in the same dimension. The control panel can run its own warning lamp and comparator. Use the compass on the panel again to return it to local sampling.
+
+For a quick check, feed one wheat into the powered millstone after the dial warms up. Both dials should briefly show one completed cycle, even when several items come out. A nearby Machine Uptime Meter can still read 100% after the millstone runs out of wheat. Check that the shaft keeps turning before looking for an interruption in the wheat supply.
 
 ## Which instruments fit my factory?
 
 For Forge 1.12.2, see the [Create Legacy guide](platforms/forge-1.12.2/README.md). Its stress gauges attach to a Stressometer, its activity gauge reads any kinetic member and its press uses a 1,280-step scale.
 
-On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, the Press Cycle Gauge and Mechanical Processing Meter, the Fluid Tank Gauge and both pump instruments and the Railway Cargo Meter round out the fifteen-device catalogue. Create 6 adds the factory panel, package, boiler and engine instruments.
+On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The other seven instruments cover belt throughput, press travel, recipe cycles, fluid storage, pump pressure, pump flow and cargo transfers. Create 6 adds the factory panel, package, boiler and engine instruments.
 
 ## Kinetic machinery
 

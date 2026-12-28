@@ -48,8 +48,16 @@ def verify():
                 if all(delta > 0 for i,delta in enumerate(overlap) if i != axis):
                     for side in ('from','to'):
                         assert a[side][axis] != b[side][axis], (name, 'coplanar faces', a, b)
-    for scene in (ART / 'ponder').glob('*.nbt'):
-        assert (MOD + ':' + scene.stem).encode() in gzip.decompress(scene.read_bytes())
+    scenes = {path.stem: path for path in (ART / 'ponder').glob('*.nbt')}
+    for root in ('shared', 'platforms/forge-1.16.5'):
+        registration = next((ROOT / root / 'src/main/java').rglob('Scenes.java')).read_text()
+        registered = re.findall(r'scene\(helper, Gauge\.([A-Z_]+),', registration)
+        assert {item.lower() for item in registered} == set(scenes)
+    for scene in scenes.values():
+        data = gzip.decompress(scene.read_bytes())
+        assert (MOD + ':' + scene.stem).encode() in data
+        target = 'millstone' if scene.stem == 'mechanical_processing_meter' else 'shaft'
+        assert ('create:' + target).encode() in data
         for key in ('header','text_1','text_2'):
             assert f'{MOD}.ponder.{scene.stem}.{key}' in translations
     for platform in (ROOT / 'platforms').glob('*-1.*'):

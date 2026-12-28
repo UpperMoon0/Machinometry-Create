@@ -19,7 +19,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import net.minecraftforge.registries.ForgeRegistries;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllEntityTypes;
+import com.simibubi.create.content.contraptions.components.millstone.MillstoneTileEntity;
+import com.simibubi.create.content.contraptions.processing.BasinTileEntity;
+import com.simibubi.create.foundation.tileEntity.behaviour.scrollvalue.ScrollValueBehaviour;
 import com.simibubi.create.content.contraptions.components.actors.PortableItemInterfaceTileEntity;
 import com.simibubi.create.content.contraptions.components.structureMovement.bearing.BearingContraption;
 import com.simibubi.create.content.contraptions.components.structureMovement.ControlledContraptionEntity;
@@ -36,6 +40,23 @@ public final class KineticSmoke {
     private static ItemEntity workpiece;
     private static boolean sawCycle;
     private static boolean sawIdle;
+    private static boolean milled;
+    private static boolean mixed;
+
+    private static void motor(ServerWorld level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        ((KineticTileEntity) level.getBlockEntity(pos)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(128);
+    }
+
+    private static boolean completed(ServerWorld level, BlockPos pos, boolean observed) {
+        ProbeBlockEntity meter = (ProbeBlockEntity) level.getBlockEntity(pos.north());
+        if (!meter.reading().available()) return observed;
+        int rate = meter.reading().value().intValueExact();
+        check(rate == 0 || rate == 1, "Duplicated processing event");
+        return observed || rate == 1;
+    }
+
     private static void check(boolean valid, String message) {
         if (!valid) throw new AssertionError(message);
     }
@@ -48,7 +69,19 @@ public final class KineticSmoke {
         BlockPos press = shaft.east();
         BlockPos engine = shaft.south(5);
         BlockPos dock = shaft.west(4);
+        BlockPos mixer = shaft.north(5);
+        BlockPos mill = mixer.west(3);
         if (++age == 1) {
+            motor(level, mill.below());
+            level.setBlockAndUpdate(mill, AllBlocks.MILLSTONE.getDefaultState());
+            motor(level, mixer.east().below());
+            level.setBlockAndUpdate(mixer.east(), AllBlocks.COGWHEEL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
+            level.setBlockAndUpdate(mixer.below(2), AllBlocks.BASIN.getDefaultState());
+            level.setBlockAndUpdate(mixer, AllBlocks.MECHANICAL_MIXER.getDefaultState());
+            for (BlockPos machine : new BlockPos[]{mill, mixer})
+                level.setBlockAndUpdate(machine.north(), ForgeRegistries.BLOCKS.getValue(
+                        new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(dock, ForgeRegistries.BLOCKS.getValue(
                     new ResourceLocation("create:portable_storage_interface")).defaultBlockState());
             level.setBlockAndUpdate(dock.north(), ForgeRegistries.BLOCKS.getValue(
@@ -83,6 +116,11 @@ public final class KineticSmoke {
                     new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(press.below(2), Blocks.STONE.defaultBlockState());
         } else if (age == 26) {
+            ((MillstoneTileEntity) level.getBlockEntity(mill)).inputInv.setStackInSlot(0, new ItemStack(Items.WHEAT));
+            BasinTileEntity basin = (BasinTileEntity) level.getBlockEntity(mixer.below(2));
+            basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.RED_DYE));
+            basin.getInputInventory().setStackInSlot(1, new ItemStack(Items.YELLOW_DYE));
+            basin.notifyChangeOfContents();
             BearingContraption cargo = new BearingContraption(false, Direction.UP);
             cargo.entity = new ControlledContraptionEntity(AllEntityTypes.CONTROLLED_CONTRAPTION.get(), level);
             cargo.inventory = new ContraptionInvWrapper(new ItemStackHandler(1));
@@ -115,6 +153,8 @@ public final class KineticSmoke {
             check(meter.reading().available() && meter.reading().value().intValueExact() == (age == 55 ? 3 : 0),
                     "Wrong committed operation count at " + age + " ticks");
         } else if (age > 40 && age < 230) {
+            milled = completed(level, mill, milled);
+            mixed = completed(level, mixer, mixed);
             ProbeBlockEntity rate = (ProbeBlockEntity) level.getBlockEntity(press.north());
             if (rate.reading().available()) {
                 int value = rate.reading().value().intValueExact();
@@ -123,6 +163,10 @@ public final class KineticSmoke {
                 if (sawCycle && value == 0) sawIdle = true;
             }
         } else if (age == 230) {
+            check(milled && !((MillstoneTileEntity) level.getBlockEntity(mill)).outputInv.getStackInSlot(0)
+                    .isEmpty(), "Millstone output or cycle missing");
+            ItemStack dye = ((BasinTileEntity) level.getBlockEntity(mixer.below(2))).getOutputInventory().getStackInSlot(0);
+            check(mixed && dye.getItem() == Items.ORANGE_DYE && dye.getCount() == 2, "Mixer output or cycle missing");
             ProbeBlockEntity output = (ProbeBlockEntity) level.getBlockEntity(engine.north());
             check(output.reading().available() && output.reading().value().signum() > 0,
                     "Furnace engine has no measured generator output");

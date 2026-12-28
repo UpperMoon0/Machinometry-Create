@@ -19,6 +19,8 @@ import com.simibubi.create.content.kinetics.KineticNetwork;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity;
+import com.simibubi.create.content.kinetics.mixer.MechanicalMixerBlockEntity;
 import com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity;
 import com.simibubi.create.content.kinetics.press.PressingBehaviour;
 import com.simibubi.create.content.kinetics.steamEngine.PoweredShaftBlockEntity;
@@ -95,7 +97,8 @@ public enum Gauge {
                     ? Observations.rate(target, 0) : unavailable();
             case RAILWAY_CARGO_METER -> target instanceof PortableItemInterfaceBlockEntity
                     ? Observations.rate(target, 0) : unavailable();
-            case MECHANICAL_PROCESSING_METER -> target instanceof MechanicalPressBlockEntity
+            case MECHANICAL_PROCESSING_METER -> (target instanceof MechanicalPressBlockEntity
+                    || target instanceof MechanicalMixerBlockEntity || target instanceof MillstoneBlockEntity)
                     ? Observations.rate(target, 0) : unavailable();
             case PRESS_CYCLE_GAUGE -> {
                 if (!(target instanceof MechanicalPressBlockEntity press)) yield unavailable();

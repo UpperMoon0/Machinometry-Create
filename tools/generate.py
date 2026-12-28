@@ -88,10 +88,10 @@ def structure(name, source):
     def block(pos, idx):
         return vector('pos', pos) + tag(3, 'state', num(idx)) + b'\0'
     base = [block((x, 0, z), 0) for x in range(5) for z in range(5)]
-    palette = [state('minecraft:polished_andesite'), state('create:' + source, axis='z'),
+    palette = [state('minecraft:polished_andesite'), state('create:shaft', axis='z') if source == 'shaft' else state('create:' + source),
                state(MOD+':'+name, facing='west', powered='false')]
     contents = vector('size', [5,3,5]) + array(10, 'palette', palette)
-    contents += array(10, 'blocks', base + [block((2,1,z), 1) for z in (1,2,3)] + [block((1,1,2), 2)])
+    contents += array(10, 'blocks', base + [block((2,1,z), 1) for z in ((1,2,3) if source == 'shaft' else (2,))] + [block((1,1,2), 2)])
     contents += array(10, 'entities', []) + tag(3, 'DataVersion', num(3465))
     template = ROOT / 'shared/src/gameTest/resources/data' / MOD / 'structure/workbench.nbt'
     template.parent.mkdir(parents=True, exist_ok=True)
@@ -109,14 +109,20 @@ def structure(name, source):
 lang = {}
 for i, (name, component, scale, legend, kind) in enumerate(DIALS):
     lang['block.'+MOD+'.'+name] = name.replace('_',' ').title()
-for name, header, first, second in [
-        ('precision_tachometer', 'Checking shaft direction',
+for name, source, header, first, second in [
+        ('precision_tachometer', 'shaft', 'Checking shaft direction',
          'Mount the tachometer against a shaft. Its back touches the rotating block.',
          'Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.'),
-        ('stress_load_gauge', 'Watching network load',
+        ('stress_load_gauge', 'shaft', 'Watching network load',
          'Attach a stress gauge to a network member. The dial compares demand with generated capacity.',
-         'Sneak and use the gauge to set its warning threshold. The red lamp signals the limit.')]:
-    structure(name, 'shaft')
+         'Sneak and use the gauge to set its warning threshold. The red lamp signals the limit.'),
+        ('mechanical_processing_meter', 'millstone', 'Counting completed recipes',
+         'Mount the meter against a millstone, mechanical mixer or press. Let it observe for a second.',
+         'Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.'),
+        ('machine_uptime_meter', 'shaft', 'Checking machine uptime',
+         'A running shaft can turn between jobs. The uptime meter tracks rotation over the last ten seconds.',
+         'Stop the shaft for five seconds and the reading falls from 100% to 50%.')]:
+    structure(name, source)
     prefix = MOD+'.ponder.'+name+'.'
     lang.update({prefix+'header': header, prefix+'text_1': first, prefix+'text_2': second})
 write(ART / 'lang/en_us.json', lang)

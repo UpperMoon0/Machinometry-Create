@@ -15,6 +15,8 @@ import com.simibubi.create.content.contraptions.KineticNetwork;
 import com.simibubi.create.content.contraptions.base.IRotate;
 import com.simibubi.create.content.contraptions.base.KineticTileEntity;
 import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
+import com.simibubi.create.content.contraptions.components.millstone.MillstoneTileEntity;
+import com.simibubi.create.content.contraptions.components.mixer.MechanicalMixerTileEntity;
 import com.simibubi.create.content.contraptions.components.press.MechanicalPressTileEntity;
 import com.simibubi.create.content.contraptions.fluids.PumpTileEntity;
 import com.simibubi.create.content.contraptions.fluids.tank.CreativeFluidTankTileEntity;
@@ -107,7 +109,8 @@ public enum Gauge {
                         && belt.index >= 0 && belt.index < controller.beltLength
                         ? Observations.rate(controller, belt.index) : unavailable();
             case MECHANICAL_PROCESSING_METER:
-                return member instanceof MechanicalPressTileEntity ? Observations.rate(member, 0) : unavailable();
+                return (member instanceof MechanicalPressTileEntity
+                    || member instanceof MechanicalMixerTileEntity || member instanceof MillstoneTileEntity) ? Observations.rate(member, 0) : unavailable();
             case PRESS_CYCLE_GAUGE:
                 if (!(member instanceof MechanicalPressTileEntity)) return unavailable();
                 MechanicalPressTileEntity press = (MechanicalPressTileEntity) member;

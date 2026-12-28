@@ -7,12 +7,12 @@ Install Forge 36.2.42 for Minecraft 1.16.5, Machinometry 0.1.0, [Create 0.3.2g](
 - Attach a Precision Tachometer to read signed RPM and a Machine Uptime Meter to see how often a machine has rotated during the last 200 uninterrupted ticks.
 - Stress Load Gauge reports demand and generated capacity in SU. Stress Capacity Gauge shows remaining headroom. Kinetic Load Meter and Generator Output Meter measure the target’s contribution. Overstress Indicator follows Create’s overload flag. Network Activity Gauge shows the loaded member count while the target rotates.
 - Mount a kinetic dial directly on a Furnace Engine to monitor its connected Flywheel. The reading follows the wheel as it coasts after the furnace stops. Disconnecting the wheel makes the reading unavailable.
-- Belt Throughput Meter measures items crossing the middle of the observed belt segment. Press Cycle Gauge shows current press travel in Create’s cycle units. Mechanical Processing Meter counts finished press cycles, regardless of the stack size.
+- Belt Throughput Meter measures items crossing the middle of the observed belt segment. Press Cycle Gauge shows current press travel in Create’s cycle units. Mechanical Processing Meter counts completed press strokes, millstone recipes and mixer recipes over the last 20 full ticks. Place it against the machine, including the mixer head above a basin.
 - Pump Pressure Gauge shows the pump’s source pressure. Pump Flow Meter measures accepted output from the network originating on the intake face. Place it directly against a pump drawing from a source. A network owned by an upstream pipe will give no reading. Fluid Tank Gauge measures finite controller contents in mB.
 - The Railway Cargo Meter counts successful item operations at a stationary Portable Storage Interface. Use the interface as the recipe core. Each partial or complete load or unload counts once, even if several items move. Simulated and rejected calls do not count. In this version it works with moving contraptions.
 - Steam boiler, powered shaft, factory panels, stock links, packages and trains from later Create releases are absent in this generation.
 
-Wear Engineer’s Goggles to inspect the gauge. Hold the Ponder key over a Precision Tachometer or Stress Load Gauge in inventory for a guided demonstration.
+Wear Engineer’s Goggles to inspect the gauge. Hold the Ponder key over a Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter or Machine Uptime Meter in inventory for a guided demonstration.
 
 ## Verification
 

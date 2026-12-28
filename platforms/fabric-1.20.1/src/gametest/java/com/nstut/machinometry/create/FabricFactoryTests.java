@@ -20,6 +20,16 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.item.Items;
 
 public final class FabricFactoryTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void millstoneProcessing(GameTestHelper helper) {
+        IndustrialFixtures.processing(helper, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 240)
+    public void mixerProcessing(GameTestHelper helper) {
+        IndustrialFixtures.processing(helper, true);
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void portableCargo(GameTestHelper helper) {
         IndustrialFixtures.portableCargo(helper, port -> {

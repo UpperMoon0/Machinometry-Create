@@ -18,13 +18,15 @@ Fit a Speedometer or Stressometer between two glass panes in the crafting grid. 
 | Overstress Indicator | Stressometer | Whether demand exceeds generation | Stressometer | Redstone torch |
 | Belt Throughput Meter | Powered Legacy Belt | Observed items crossing the middle per 20 ticks | Speedometer | Legacy Belt |
 | Press Cycle Gauge | Mechanical press | Progress on the native 1,280-step scale | Speedometer | Piston |
-| Mechanical Processing Meter | Mechanical press | Completed strokes per 20 ticks | Speedometer | Hopper |
+| Mechanical Processing Meter | Mechanical press or millstone | Completed strokes or milling recipes per 20 ticks | Speedometer | Hopper |
 
-The stress demand, headroom and overload dials require a **Stressometer** in the shaft line. A Speedometer discards network stress updates. If a generator has stopped or nearby chunks are unloaded the output reading can be unavailable. The stroke counter requires 20 consecutive observed transitions. It measures the return to zero after a full stroke, regardless of item count. This release has no Ponder system.
+The stress demand, headroom and overload dials require a **Stressometer** in the shaft line. A Speedometer discards network stress updates. If a generator has stopped or nearby chunks are unloaded the output reading can be unavailable. The stroke counter requires 20 consecutive observed transitions. It measures the return to zero after a full stroke, regardless of item count. The millstone counts one cycle when it consumes an input. A second output from the same recipe adds no extra cycle. This release has no mechanical mixer or Ponder system.
 
 The belt meter follows dropped item stacks on a single segment. It counts movement in either direction once a stack reaches the center line. It needs 20 uninterrupted server ticks. It omits crossings if the same entity was not on that segment in the preceding tick or its stack size changed during the crossing. For best results, use a straight section away from presses and pickup points. It measures passage, not delivery into an inventory.
 
 ## Verification
+
+The millstone hook observes the single call to `clean()` after `TileEntityMillstone.tick` consumes its input. If that hook is missing, the dial shows no reading. The client check mills a dandelion and checks for a single cycle followed by an idle window.
 
 The activity meter observes the existing `NetworkContext.phase3` call to `networkFunc` on Create Legacy 0.2.0a. It reads the completed membership count for watched targets without a second network walk. A moving member without a current observation gives no reading. The client check splits a three-member network and expects the motor to report one member.
 

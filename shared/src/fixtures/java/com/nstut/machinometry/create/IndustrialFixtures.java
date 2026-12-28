@@ -9,6 +9,9 @@ import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterface
 import com.simibubi.create.content.contraptions.mounted.MountedContraption;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity;
@@ -29,6 +32,49 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 final class IndustrialFixtures {
+    static void processing(GameTestHelper helper, boolean mixing) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 3, 2));
+        var drive = mixing ? pos.east() : pos;
+        var probe = pos.north();
+        level.setBlockAndUpdate(drive.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        ((CreativeMotorBlockEntity) level.getBlockEntity(drive.below())).generatedSpeed.setValue(128);
+        if (mixing) {
+            level.setBlockAndUpdate(drive, AllBlocks.COGWHEEL.getDefaultState()
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
+            level.setBlockAndUpdate(pos.below(2), AllBlocks.BASIN.getDefaultState());
+        }
+        level.setBlockAndUpdate(pos, mixing ? AllBlocks.MECHANICAL_MIXER.getDefaultState()
+                : AllBlocks.MILLSTONE.getDefaultState());
+        level.setBlockAndUpdate(probe, BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(
+                Gauge.ID + ":" + Gauge.MECHANICAL_PROCESSING_METER.path)).defaultBlockState()
+                .setValue(ProbeBlock.FACING, Direction.NORTH));
+        var meter = (ProbeBlockEntity) level.getBlockEntity(probe);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(((KineticBlockEntity) level.getBlockEntity(pos)).getSpeed() != 0, "No drive");
+            helper.assertTrue(meter.reading().available() && meter.reading().value().signum() == 0,
+                    "Empty machine counted cycles");
+            if (mixing) {
+                var basin = (BasinBlockEntity) level.getBlockEntity(pos.below(2));
+                basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.RED_DYE));
+                basin.getInputInventory().setStackInSlot(1, new ItemStack(Items.YELLOW_DYE));
+                basin.notifyChangeOfContents();
+            } else {
+                var mill = (MillstoneBlockEntity) level.getBlockEntity(pos);
+                mill.inputInv.setStackInSlot(0, new ItemStack(Items.WHEAT));
+            }
+        });
+        helper.succeedWhen(() -> {
+            var output = mixing ? ((BasinBlockEntity) level.getBlockEntity(pos.below(2))).getOutputInventory()
+                    .getStackInSlot(0) : ((MillstoneBlockEntity) level.getBlockEntity(pos)).outputInv.getStackInSlot(0);
+            helper.assertTrue(mixing ? output.is(Items.ORANGE_DYE) && output.getCount() == 2 : !output.isEmpty(),
+                    "Machine produced no result");
+            helper.assertTrue(meter.reading().available() && meter.reading().value().intValueExact() == 1,
+                    "Expected one successful recipe " + meter.reading());
+        });
+    }
+
     static void portableCargo(GameTestHelper helper, Consumer<PortableItemInterfaceBlockEntity> transfer) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));

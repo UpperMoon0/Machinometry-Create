@@ -1,7 +1,9 @@
 package com.nstut.machinometry.create;
 
 import com.nstut.machinometry.api.ProbeBlockEntity;
+import com.melonstudios.createlegacy.tileentity.TileEntityMillstone;
 import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -37,7 +39,11 @@ public final class NetworkSmoke {
         if (world == null || world.playerEntities.isEmpty()) return;
         if (logger == null) logger = world.getSpawnPoint().add(3, 4, 0);
         BlockPos belt = logger.south(4);
+        BlockPos mill = logger.north(4);
         if (++age == 1) {
+            install(world, mill.down(), "create:creative_motor", 1);
+            install(world, mill, "create:millstone", 0);
+            install(world, mill.north(), "machinometry_create:mechanical_processing_meter", 2);
             install(world, belt.north(), "create:creative_motor", 3);
             install(world, belt, "create:belt_legacy", 2);
             install(world, belt.south(), "machinometry_create:belt_throughput_meter", 3);
@@ -50,12 +56,18 @@ public final class NetworkSmoke {
             install(world, logger.west().south(), "machinometry_create:network_activity_gauge", 3);
         } else if (age == 32) {
             assertReading(world, belt.south(), 0);
+            assertReading(world, mill.north(), 0);
+            ((TileEntityMillstone) world.getTileEntity(mill)).setInventorySlotContents(0, new ItemStack(Blocks.YELLOW_FLOWER));
             EntityItem stack = new EntityItem(world, belt.getX() + .8, belt.getY() + .875,
                     belt.getZ() + .5, new ItemStack(Items.IRON_INGOT, 7));
             stack.motionX = stack.motionY = stack.motionZ = 0;
             stack.setInfinitePickupDelay();
             world.spawnEntity(stack);
         } else if (age == 45) {
+            assertReading(world, mill.north(), 1);
+            ItemStack product = ((TileEntityMillstone) world.getTileEntity(mill)).getStackInSlot(1);
+            if (product.getItem() != Items.DYE || product.getMetadata() != 11)
+                throw new AssertionError("Millstone failed to produce dandelion yellow");
             assertReading(world, belt.south(), 7);
             assertReading(world, logger.north(), 16 * 64);
             assertReading(world, logger.east().north(), 64);
@@ -64,6 +76,7 @@ public final class NetworkSmoke {
             world.setBlockToAir(logger);
         } else if (age == 75) {
             assertReading(world, belt.south(), 0);
+            assertReading(world, mill.north(), 0);
             ProbeBlockEntity probe = (ProbeBlockEntity) world.getTileEntity(logger.north());
             if (probe.reading().available()) throw new AssertionError("Stale stressometer");
             assertReading(world, logger.west().south(), 1);

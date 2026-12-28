@@ -32,6 +32,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Gauge.ID)
 @PrefixGameTestTemplate(false)
 public final class KineticGameTests {
+    @GameTest(template = "workbench", timeoutTicks = 240)
+    public static void millstoneProcessing(GameTestHelper helper) {
+        IndustrialFixtures.processing(helper, false);
+    }
+
+    @GameTest(template = "workbench", timeoutTicks = 240)
+    public static void mixerProcessing(GameTestHelper helper) {
+        IndustrialFixtures.processing(helper, true);
+    }
+
     @GameTest(template = "workbench", timeoutTicks = 100)
     public static void portableCargo(GameTestHelper helper) {
         IndustrialFixtures.portableCargo(helper, port -> {

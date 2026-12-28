@@ -92,6 +92,10 @@ enum Dial {
             case PRESS_CYCLE_GAUGE:
                 return tile instanceof TileEntityPress ? Reading.of(((TileEntityPress) tile).getProgress()) : unavailable();
             case MECHANICAL_PROCESSING_METER:
+                if (tile instanceof MillstoneEvents.Instrumented) {
+                    int rate = MillstoneEvents.sample(tile, world.getTotalWorldTime());
+                    return rate < 0 ? unavailable() : Reading.of(rate);
+                }
                 if (!(tile instanceof TileEntityPress)) return unavailable();
                 int cycles = presses.computeIfAbsent(tile, k -> new PressWindow())
                         .sample(world.getTotalWorldTime(), ((TileEntityPress) tile).getProgress());

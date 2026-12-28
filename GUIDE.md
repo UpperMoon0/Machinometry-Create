@@ -6,7 +6,7 @@ The sensor is directly behind the face. The dial marks zero, midpoint and full s
 
 For Forge 1.12.2, see the [Create Legacy guide](platforms/forge-1.12.2/README.md). Its stress gauges attach to a Stressometer, its activity gauge reads any kinetic member and its press uses a 1,280-step scale.
 
-On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, both press instruments, the Fluid Tank Gauge and both pump instruments and the Railway Cargo Meter round out the fifteen-device catalogue. Create 6 adds the factory panel, package, boiler and engine instruments.
+On Forge 1.16.5, all eight kinetic instruments work with Create 0.3.2g. The Belt Throughput Meter, the Press Cycle Gauge and Mechanical Processing Meter, the Fluid Tank Gauge and both pump instruments and the Railway Cargo Meter round out the fifteen-device catalogue. Create 6 adds the factory panel, package, boiler and engine instruments.
 
 ## Kinetic machinery
 
@@ -29,7 +29,7 @@ Stress readings require enabled stress calculations. During a network split or r
 | --- | --- | --- |
 | Belt Throughput Meter | Belt segment | Items crossing that segment’s midpoint in either direction per 20 ticks. A returning stack crosses again. A stack resting on the belt adds nothing. |
 | Press Cycle Gauge | Mechanical Press | Current cycle position on Create’s 240-unit progress scale. The scale advances with speed. Idle reads zero. |
-| Mechanical Processing Meter | Mechanical Press | Completed strokes per 20 ticks, independent of batch size or resulting item count. |
+| Mechanical Processing Meter | Mechanical Press, Millstone or Mechanical Mixer | Completed press strokes or successful milling or mixing recipes in the last 20 complete ticks. Mount against the machine itself, above the basin for a mixer. Each cycle counts once regardless of batch size, yield or secondary products. |
 | Factory Status Gauge | Factory Gauge | Satisfied active panels over all active panels. Unknown while panels wait for network data. |
 | Stock Link Indicator | Factory Gauge | Active panels waiting for the network over all active panels. |
 | Package Logistics Meter | Packager | Packages prepared for output per 20 ticks, including queued boxes. Later removal of a queued box adds nothing. |

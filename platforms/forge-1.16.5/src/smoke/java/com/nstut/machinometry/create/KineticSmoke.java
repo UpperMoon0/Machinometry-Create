@@ -9,6 +9,7 @@ import net.minecraft.fluid.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import com.simibubi.create.content.contraptions.fluids.tank.FluidTankTileEntity;
+import com.simibubi.create.content.contraptions.fluids.PumpTileEntity;
 import com.simibubi.create.content.contraptions.relays.belt.BeltBlock;
 import com.simibubi.create.content.contraptions.relays.belt.BeltPart;
 import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
@@ -52,6 +53,7 @@ public final class KineticSmoke {
     private static boolean milled;
     private static boolean mixed;
     private static int volume;
+    private static BlockPos outlet;
 
     private static void motor(ServerWorld level, BlockPos pos) {
         level.setBlockAndUpdate(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState()
@@ -148,8 +150,15 @@ public final class KineticSmoke {
                     new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(press.below(2), Blocks.STONE.defaultBlockState());
         } else if (age == 26) {
-            ((FluidTankTileEntity) level.getBlockEntity(pump.west())).getTankInventory()
+            // Create 0.3.2g reverses suction when the motor turns the other
+            // way. The meshing cog reverses rotation before it reaches the pump.
+            PumpTileEntity driven = (PumpTileEntity) level.getBlockEntity(pump);
+            check(driven.getSpeed() != 0, "Mechanical pump did not start");
+            Direction intake = driven.isPullingOnSide(true) ? Direction.EAST : Direction.WEST;
+            outlet = pump.relative(intake.getOpposite());
+            int filled = ((FluidTankTileEntity) level.getBlockEntity(pump.relative(intake))).getTankInventory()
                     .fill(new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE);
+            check(filled == 7000, "Intake tank refused water");
             ((MillstoneTileEntity) level.getBlockEntity(mill)).inputInv.setStackInSlot(0, new ItemStack(Items.WHEAT));
             BasinTileEntity basin = (BasinTileEntity) level.getBlockEntity(mixer.below(2));
             basin.getInputInventory().setStackInSlot(0, new ItemStack(Items.RED_DYE));
@@ -198,7 +207,7 @@ public final class KineticSmoke {
                     "Wrong committed operation count at " + age + " ticks");
         } else if (age > 40 && age < 230) {
             if (age == 105 || age == 125) {
-                int amount = ((FluidTankTileEntity) level.getBlockEntity(pump.east())).getTankInventory().getFluidAmount();
+                int amount = ((FluidTankTileEntity) level.getBlockEntity(outlet)).getTankInventory().getFluidAmount();
                 if (age == 105) volume = amount;
                 else {
                     ProbeBlockEntity flow = (ProbeBlockEntity) level.getBlockEntity(pump.north());

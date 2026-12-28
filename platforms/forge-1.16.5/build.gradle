@@ -7,7 +7,7 @@ sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 // This release predates boilers, powered shafts, packages and trains.
 def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json' }
 def legacyAssets = fileTree('../../shared/src/main/resources')
-legacyAssets.include 'assets/machinometry_create/textures/**'
+legacyAssets.include 'assets/machinometry_create/textures/**', 'assets/machinometry_create/logo.png'
 catalogue.each { recipe ->
     def id = recipe.name - '.json'
     // Keep each multipart attachment, including the belt saddle, in the filtered legacy JAR.

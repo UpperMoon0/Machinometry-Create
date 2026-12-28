@@ -5,6 +5,7 @@ license="MIT"
 modId="machinometry_create"
 version="0.0.1"
 displayName="Machinometry: Create"
+logoFile="assets/machinometry_create/logo.png"
 authors="NsTut"
 description="Industrial gauges for Create machinery, boilers and logistics."
 [[dependencies.machinometry_create]]

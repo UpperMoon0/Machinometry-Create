@@ -3,6 +3,7 @@
   "id": "machinometry_create",
   "version": "${version}",
   "name": "Machinometry: Create",
+  "icon": "assets/machinometry_create/logo.png",
   "description": "Industrial gauges for Create machinery, boilers and logistics.",
   "authors": ["NsTut"],
   "license": "MIT",

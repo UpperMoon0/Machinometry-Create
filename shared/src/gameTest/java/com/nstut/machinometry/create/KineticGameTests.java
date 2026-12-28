@@ -289,8 +289,12 @@ public final class KineticGameTests {
         var pump = (KineticBlockEntity) level.getBlockEntity(pos);
         var input = (FluidTankBlockEntity) level.getBlockEntity(pos.west());
         var output = (FluidTankBlockEntity) level.getBlockEntity(pos.east());
-        helper.runAfterDelay(10, () -> input.getTankInventory().fill(
-                new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE));
+        helper.runAfterDelay(10, () -> {
+            // A wrench reversal spends a few ticks rebuilding. Prime both ends
+            // so the reverse intake stays wet throughout its full sample window.
+            input.getTankInventory().fill(new FluidStack(Fluids.WATER, 4000), IFluidHandler.FluidAction.EXECUTE);
+            output.getTankInventory().fill(new FluidStack(Fluids.WATER, 3000), IFluidHandler.FluidAction.EXECUTE);
+        });
         helper.runAfterDelay(50, () -> Gauge.PUMP_FLOW_METER.sample(level, pump));
         helper.runAfterDelay(75, () -> {
             Gauge.PUMP_FLOW_METER.sample(level, pump);

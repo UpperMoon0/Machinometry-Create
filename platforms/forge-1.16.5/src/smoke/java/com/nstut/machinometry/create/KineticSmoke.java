@@ -161,11 +161,11 @@ public final class KineticSmoke {
             ((PortableItemInterfaceTileEntity) level.getBlockEntity(dock)).startTransferringTo(cargo, 1);
         } else if (age == 40) {
             BeltTileEntity controller = ((BeltTileEntity) level.getBlockEntity(belt)).getControllerTE();
-            float speed = controller.getDirectionAwareBeltMovementSpeed();
-            check(speed != 0 && level.getBlockState(belt.north()).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
+            float beltSpeed = controller.getDirectionAwareBeltMovementSpeed();
+            check(beltSpeed != 0 && level.getBlockState(belt.north()).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
                     "Missing belt drive or saddle");
             TransportedItemStack stack = new TransportedItemStack(new ItemStack(Items.IRON_INGOT, 7));
-            stack.beltPosition = 1.5f - speed * 3;
+            stack.beltPosition = 1.5f - beltSpeed * 3;
             controller.getInventory().addItem(stack);
             IItemHandler handler = level.getBlockEntity(dock).getCapability(
                     CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).orElseThrow(AssertionError::new);

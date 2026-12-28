@@ -12,19 +12,28 @@ Place the shaft or pipe first. Attach the meter to a side, above or below the st
 
 - **Shaft** — Use the tachometer, load gauge, reserve gauge, trip relay, activity gauge or uptime meter on a bare shaft. Measures of a specific machine, such as its individual stress contribution, belong on that machine.
 - **Pipe** — Use the pressure gauge or flow meter on a straight bare copper pipe. Keep the intake route loaded. At a junction a delivery can belong to several routes, so a blank flow reading is safer than reporting the same delivery on every branch.
-- **Control room** — Use a matching dial and compass to relay the reading. A panel on a wall has no shaft or pipe running through it.
+- **Control room** — Attach a Display Link to a gauge on Create 6.
 
 Create Legacy on 1.12.2 supports shaft collars for speed, network activity and uptime. Use the [legacy placement table](platforms/forge-1.12.2/README.md) for its other instruments.
 
 ## Watching a production line from a control room
 
-On 1.16.5 and newer, hold the Ponder key over any dial from this add-on in your inventory. **Linking a remote panel** demonstrates the steps with two Precision Tachometers. The same method works for pairs of other matching instruments.
+With Machinometry: Create and Create 6 on Minecraft 1.20.1 or 1.21.1, you can show a reading from any Machinometry instrument on a Display Board.
 
-![A Create Ponder demonstration showing where to mount a matching remote dial](docs/ponder.png)
+1. Mount the gauge on its machine and check the reading with an empty hand.
+2. Assemble a Display Board and drive it with a spinning cogwheel.
+3. Hold a Display Link and right-click the board to select the destination.
+4. Without sneaking, place the link on a free face of the gauge. Open the link, choose **Instrument Reading**, select a row and confirm.
 
-Place a Mechanical Processing Meter against a millstone. Place a second Mechanical Processing Meter on the control panel within 64 blocks. Use a compass on the first meter, then on the second within 1,200 game ticks. Both meters need to be loaded in the same dimension. The control panel can run its own warning lamp and comparator. Use the compass on the panel again to return it to local sampling.
+The link refreshes once per second. Two dashes mean the reading is unavailable. Keep the gauge, machine and display loaded and within Create’s link range. For a warning lamp, use the alarm output at the gauge.
 
-For a quick check, feed one wheat into the powered millstone after the dial warms up. Both dials should briefly show one completed cycle, even when several items come out. A nearby Machine Uptime Meter can still read 100% after the millstone runs out of wheat. Check that the shaft keeps turning before looking for an interruption in the wheat supply.
+The Create editions for 1.12.2 and 1.16.5 lack Display Links. Use a comparator or wire a lamp to the gauge there.
+
+![A pump and its flow meter](docs/workshop-lesson.png)
+
+Mount a Mechanical Processing Meter on a millstone.
+
+Feed one wheat into the powered millstone after the dial warms up. Look for one completed cycle even when several items come out. A Machine Uptime Meter can still read 100% after the millstone runs out of wheat.
 
 ## Which instruments fit my factory?
 

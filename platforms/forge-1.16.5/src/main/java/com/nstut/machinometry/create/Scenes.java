@@ -1,18 +1,10 @@
 package com.nstut.machinometry.create;
 
-import com.simibubi.create.foundation.ponder.elements.InputWindowElement;
-import com.simibubi.create.foundation.utility.Pointing;
-import net.minecraft.state.properties.BlockStateProperties;
-import com.nstut.machinometry.api.ProbeBlock;
+import net.minecraft.client.resources.I18n;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.foundation.ponder.PonderRegistrationHelper;
 import com.simibubi.create.foundation.ponder.Selection;
-import com.simibubi.create.foundation.ponder.ElementLink;
-import com.simibubi.create.foundation.ponder.elements.EntityElement;
 import com.simibubi.create.foundation.ponder.SceneBuilder;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.util.Direction;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,19 +19,21 @@ public final class Scenes {
 
     private static void register() {
         PonderRegistrationHelper helper = new PonderRegistrationHelper(Gauge.ID);
-        scene(helper, Gauge.PRECISION_TACHOMETER, "Checking shaft direction", "64", "-128", "0",
-                "Clip the tachometer onto the side of a shaft. Leave both ends open for rotation.",
-                "Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.");
-        scene(helper, Gauge.STRESS_LOAD_GAUGE, "Watching network load", "512", "2048", "2048",
-                "Attach a stress gauge to a network member. The dial compares demand with generated capacity.",
-                "Sneak and use the gauge to set its warning threshold. The top window turns yellow at the limit.");
-        scene(helper, Gauge.MECHANICAL_PROCESSING_METER, "Counting completed recipes", "0", "1", "0",
-                "Mount the meter against a millstone, mechanical mixer or press. Let it observe for a second.",
-                "Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.");
-        scene(helper, Gauge.MACHINE_UPTIME_METER, "Checking machine uptime", "100", "50", "0",
-                "A running shaft can turn between jobs. The uptime meter tracks rotation over the last ten seconds.",
-                "Stop the shaft for five seconds and the reading falls from full to half scale.");
-        for (Gauge gauge : Gauge.values()) remotePanel(helper, gauge);
+        scene(helper, Gauge.PRECISION_TACHOMETER, 64, -128, 0);
+        scene(helper, Gauge.STRESS_LOAD_GAUGE, 512, 1536, 2048);
+        scene(helper, Gauge.STRESS_CAPACITY_GAUGE, 1536, 512, 2048);
+        scene(helper, Gauge.KINETIC_LOAD_METER, 512, 1024, 0);
+        scene(helper, Gauge.OVERSTRESS_INDICATOR, 0, 1, 0);
+        scene(helper, Gauge.GENERATOR_OUTPUT_METER, 2048, 4096, 0);
+        scene(helper, Gauge.NETWORK_ACTIVITY_GAUGE, 5, 0, 0);
+        scene(helper, Gauge.BELT_THROUGHPUT_METER, 8, 32, 0);
+        scene(helper, Gauge.RAILWAY_CARGO_METER, 0, 3, 0);
+        scene(helper, Gauge.PRESS_CYCLE_GAUGE, 0, 120, 0);
+        scene(helper, Gauge.MECHANICAL_PROCESSING_METER, 0, 1, 0);
+        scene(helper, Gauge.PUMP_FLOW_METER, 250, 1000, 0);
+        scene(helper, Gauge.PUMP_PRESSURE_GAUGE, 64, 128, 0);
+        scene(helper, Gauge.FLUID_TANK_GAUGE, 2000, 6000, 8000);
+        scene(helper, Gauge.MACHINE_UPTIME_METER, 100, 50, 0);
     }
 
     private static void reading(SceneBuilder scene, Selection dials, String value, String capacity) {
@@ -54,124 +48,53 @@ public final class Scenes {
         });
     }
 
-    private static void remotePanel(PonderRegistrationHelper helper, Gauge gauge) {
-        String schematic = gauge == Gauge.PRECISION_TACHOMETER ? "remote_panel" : "remote_panel_" + gauge.path;
-        helper.addStoryBoard(helper.asLocation(gauge.path), schematic, (scene, util) -> {
+    private static void scene(PonderRegistrationHelper helper, Gauge gauge,
+                              int initial, int next, int scale) {
+        helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (scene, util) -> {
+            String key = Gauge.ID + ".ponder." + gauge.path + ".";
+            String start = Integer.toString(initial);
+            String end = Integer.toString(next);
+            String capacity = Integer.toString(scale);
             Selection machine = util.select.fromTo(0, 1, 3, 6, 5, 6);
-            // Sample needle positions in this instrument's own units (including Fabric droplets).
-            int scale = gauge.instrument.fullScale().intValueExact();
-            String low = Integer.toString(scale / 4);
-            String high = Integer.toString((scale * 3 + 3) / 4);
-            Selection source = util.select.position(3, 2, 2);
-            Selection receiver = util.select.position(0, 2, 2);
-            Selection both = source.copy().add(receiver);
-            scene.title("remote_panel", "Linking a remote panel");
+            Selection dial = util.select.position(3, 2, 2);
+            scene.title(gauge.path, I18n.get(key + "header"));
             scene.configureBasePlate(0, 0, 7);
             scene.scaleSceneView(0.95f);
             scene.showBasePlate();
             scene.idle(8);
             scene.world.showSection(machine, Direction.DOWN);
             scene.world.setKineticSpeed(machine, 64);
-            scene.idle(12);
-            scene.world.showSection(source, Direction.SOUTH);
-            reading(scene, source, low, "0");
-            scene.idle(15);
-            scene.overlay.showText(75).text("Mount one dial against a machine. Use a compass on that dial first.")
-                    .pointAt(util.vector.topOf(3, 2, 2));
-            scene.idle(78);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(3, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
-            scene.idle(40);
-            scene.world.showSection(receiver, Direction.SOUTH);
-            scene.idle(15);
-            scene.overlay.showText(95).text("Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.")
-                    .pointAt(util.vector.topOf(0, 2, 2));
-            scene.idle(98);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
-            scene.idle(15);
-            reading(scene, receiver, low, "0");
-            scene.effects.indicateSuccess(util.grid.at(0, 2, 2));
-            scene.idle(30);
-            scene.overlay.showText(85).text("Both dials follow the machine. Keep both ends loaded in the same dimension.")
-                    .pointAt(util.vector.topOf(0, 2, 2));
             scene.idle(20);
-            scene.world.setKineticSpeed(machine, gauge == Gauge.OVERSTRESS_INDICATOR ? 0 : 192);
-            reading(scene, both, high, "0");
-            scene.idle(70);
-            scene.overlay.showText(80).text("Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.")
-                    .pointAt(util.vector.topOf(0, 2, 2));
-            scene.idle(82);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().whileSneaking(), 35);
-            scene.idle(18);
-            scene.world.modifyBlock(util.grid.at(0, 2, 2),
-                    state -> state.setValue(ProbeBlock.POWERED, true), false);
-            scene.world.modifyBlock(util.grid.at(0, 2, 3),
-                    state -> state.setValue(BlockStateProperties.LIT, true), false);
-            scene.idle(35);
-            scene.overlay.showText(95).text("Use the compass on the panel again to unlink it. The unlinked dial has no machine behind it, so the lamp goes out.")
-                    .pointAt(util.vector.topOf(0, 2, 2));
-            scene.idle(98);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
-            scene.idle(18);
-            scene.world.modifyBlock(util.grid.at(0, 2, 2),
-                    state -> state.setValue(ProbeBlock.POWERED, false), false);
-            scene.world.modifyBlock(util.grid.at(0, 2, 3),
-                    state -> state.setValue(BlockStateProperties.LIT, false), false);
-            scene.world.modifyTileNBT(receiver, ProbeBlockEntity.class,
-                    tag -> tag.putBoolean("Available", false));
-            scene.idle(35);
-            scene.markAsFinished();
-        });
-    }
-
-    private static void scene(PonderRegistrationHelper helper, Gauge gauge,
-                       String title, String start, String end, String capacity,
-                       String first, String second) {
-        helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (scene, util) -> {
-            Selection machine = util.select.fromTo(2, 1, 0, 2, 2, 4);
-            Selection meter = util.select.position(1, 2, 2);
-            boolean speed = gauge == Gauge.PRECISION_TACHOMETER;
-            scene.title(gauge.path, title);
-            scene.configureBasePlate(0, 0, 5);
-            scene.showBasePlate();
-            scene.idle(8);
-            scene.world.showSection(machine, Direction.DOWN);
-            scene.world.setKineticSpeed(machine, 64);
-            scene.idle(15);
-            scene.overlay.showText(70).text(first).pointAt(util.vector.topOf(2, 2, 2));
-            scene.idle(35);
-            scene.world.showSection(meter, Direction.EAST);
-            reading(scene, meter, start, capacity);
-            scene.idle(45);
-            scene.overlay.showText(90).text(second).pointAt(util.vector.topOf(1, 2, 2));
-            scene.idle(26);
-            if (speed) {
+            scene.world.showSection(dial, Direction.SOUTH);
+            reading(scene, dial, start, capacity);
+            scene.idle(20);
+            scene.overlay.showText(90).text(I18n.get(key + "text_1"))
+                    .pointAt(util.vector.topOf(3, 2, 3));
+            scene.idle(94);
+            scene.overlay.showText(105).text(I18n.get(key + "text_2"))
+                    .pointAt(util.vector.topOf(3, 2, 2));
+            scene.idle(14);
+            if (gauge == Gauge.PRECISION_TACHOMETER) {
                 scene.world.setKineticSpeed(machine, -128);
-                scene.effects.rotationDirectionIndicator(util.grid.at(2, 2, 1));
+                scene.effects.rotationDirectionIndicator(util.grid.at(4, 2, 3));
             } else if (gauge == Gauge.MACHINE_UPTIME_METER) {
                 scene.world.setKineticSpeed(machine, 0);
-                for (int seconds = 1; seconds < 5; seconds++) {
-                    String remaining = Integer.toString(100 - seconds * 10);
+                for (int seconds = 1; seconds <= 5; seconds++) {
                     scene.idle(20);
-                    reading(scene, meter, remaining, capacity);
+                    reading(scene, dial, Integer.toString(100 - seconds * 10), capacity);
                 }
-                scene.idle(20);
-            } else if (gauge == Gauge.MECHANICAL_PROCESSING_METER) {
-                ElementLink<EntityElement> wheat = scene.world.createItemEntity(
-                        util.vector.topOf(2, 3, 2), util.vector.of(0, 0, 0), new ItemStack(Items.WHEAT));
-                scene.idle(10);
-                scene.world.modifyEntity(wheat, Entity::remove);
-                scene.idle(15);
-                scene.effects.indicateSuccess(util.grid.at(2, 2, 2));
-            } else if (gauge == Gauge.STRESS_LOAD_GAUGE) {
-                scene.world.modifyBlock(util.grid.at(1, 2, 2),
-                        state -> state.setValue(ProbeBlock.POWERED, true), false);
+            } else if (gauge == Gauge.OVERSTRESS_INDICATOR || gauge == Gauge.NETWORK_ACTIVITY_GAUGE) {
+                scene.world.setKineticSpeed(machine, 0);
+            } else if (gauge == Gauge.GENERATOR_OUTPUT_METER || gauge == Gauge.KINETIC_LOAD_METER
+                    || gauge == Gauge.PUMP_PRESSURE_GAUGE) {
+                scene.world.setKineticSpeed(machine, 128);
             }
-            reading(scene, meter, end, capacity);
-            if (gauge == Gauge.MECHANICAL_PROCESSING_METER) {
+            reading(scene, dial, end, capacity);
+            if (gauge == Gauge.PRESS_CYCLE_GAUGE || gauge == Gauge.MECHANICAL_PROCESSING_METER) {
                 scene.idle(20);
-                reading(scene, meter, "0", capacity);
+                reading(scene, dial, start, capacity);
             }
-            scene.idle(64);
+            scene.idle(98);
             scene.markAsFinished();
         });
     }

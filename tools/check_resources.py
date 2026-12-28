@@ -58,7 +58,7 @@ def read_scene(scene):
         if kind == 11:
             return [number(4) for _ in range(number(4))]
         if kind == 3:
-            return number(4)
+            return int.from_bytes(stream.read(4), 'big', signed=True)
         if kind == 8:
             return stream.read(number(2)).decode()
         if kind == 9:
@@ -83,16 +83,34 @@ def read_scene(scene):
     return result
 
 
-def verify_panel(scene, instrument):
+def verify_lesson(scene, display):
+    instrument = scene.stem
     blocks = read_scene(scene)
     dials = {p: b for p, b in blocks.items() if b['Name'].startswith(MOD + ':')}
-    assert set(dials) == {(3, 2, 2), (0, 2, 2)}
-    for (x, _, _), dial in dials.items():
-        assert dial['Name'] == MOD + ':' + instrument, (scene, dial)
-        assert dial['Properties']['facing'] == 'north'
-        if instrument in SHAFTS | PIPES:
-            assert dial['Properties']['clamp'] == ('x' if x == 3 else 'none')
-    assert blocks[0, 2, 3]['Name'] == 'minecraft:redstone_lamp'
+    assert set(dials) == {(3, 2, 2)}, scene
+    dial = dials[3, 2, 2]
+    assert dial['Name'] == MOD + ':' + instrument, (scene, dial)
+    assert dial['Properties']['facing'] == 'north'
+    if instrument in SHAFTS | PIPES:
+        assert dial['Properties']['clamp'] == 'x'
+    if display:
+        # The upward link reads the block below it. Its relative offset must
+        # point to the east (controller) end of the north-facing board.
+        link = blocks[3, 3, 2]
+        assert link['Name'] == 'create:display_link' and link['Properties']['facing'] == 'up'
+        assert link['nbt']['Source']['Id'] == MOD + ':instrument_reading'
+        assert link['nbt']['TargetLine'] == 0
+        offset = link['nbt']['TargetOffset']
+        assert tuple(a + offset[k] for a,k in zip((3,3,2), 'XYZ')) == (2,2,2)
+        for x in range(3):
+            tile = blocks[x, 2, 2]
+            assert tile['Name'] == 'create:display_board' and tile['Properties']['facing'] == 'north'
+            assert tile['nbt']['Controller'] == int(x == 2)
+            assert tile['nbt']['XSize'] == 3 and tile['nbt']['YSize'] == 1
+        assert blocks[0, 1, 2] == {'Name': 'create:cogwheel', 'Properties': {'axis': 'z'}}
+        assert blocks[0, 1, 1] == {'Name': 'create:creative_motor', 'Properties': {'facing': 'south'}}
+    else:
+        assert not any(b['Name'].startswith('create:display_') for b in blocks.values())
     target = blocks[3, 2, 3]
     if instrument in SHAFTS:
         for x in (2, 3, 4):
@@ -182,37 +200,37 @@ def verify():
                 if all(delta > 0 for i,delta in enumerate(overlap) if i != axis):
                     for side in ('from','to'):
                         assert a[side][axis] != b[side][axis], (name, 'coplanar faces', a, b)
-    scenes = {path.stem: path for path in (ART / 'ponder').glob('*.nbt')}
-    panels = {('remote_panel' if n == 'precision_tachometer' else 'remote_panel_' + n): n for n in names}
-    for name, dial in panels.items():
-        verify_panel(scenes[name], dial)
     for root in ('shared', 'platforms/forge-1.16.5'):
-        registration = next((ROOT / root / 'src/main/java').rglob('Scenes.java')).read_text()
+        modern = root == 'shared'
+        source = ROOT / root / 'src/main'
+        assets = source / 'resources/assets' / MOD
+        messages = load(assets / 'lang/en_us.json')
+        registration = next((source / 'java').rglob('Scenes.java')).read_text()
         registered = re.findall(r'scene\(helper, Gauge\.([A-Z_]+),', registration)
-        assert {item.lower() for item in registered} | panels.keys() == set(scenes)
-        assert 'for (Gauge gauge : Gauge.values()) remotePanel(helper, gauge);' in registration
-        assert 'Gauge.PRECISION_TACHOMETER ? "remote_panel" : "remote_panel_" + gauge.path' in registration
-        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), schematic,' in registration
-        assert registration.count('new ItemStack(Items.COMPASS)') == 3
-        for i in range(1, 6):
-            assert translations[f'{MOD}.ponder.remote_panel.text_{i}'] in registration
-    for key, text in translations.items():
-        if key.startswith(MOD + '.ponder.'):
-            # Ponder formats each label without arguments, even in paused scenes.
-            assert '%' not in text.replace('%%', ''), key
-    for scene in scenes.values():
-        data = gzip.decompress(scene.read_bytes())
-        if scene.stem in panels:
-            continue
-        assert (MOD + ':' + scene.stem).encode() in data
-        target = 'millstone' if scene.stem == 'mechanical_processing_meter' else 'shaft'
-        assert ('create:' + target).encode() in data
-        rig = read_scene(scene)
-        assert rig[2,2,2]['Name'] == 'create:' + target
-        assert rig[1,2,2]['Name'] == MOD + ':' + scene.stem
-        assert any(block['Name'] == 'create:creative_motor' for block in rig.values())
-        for key in ('header','text_1','text_2'):
-            assert f'{MOD}.ponder.{scene.stem}.{key}' in translations
+        scenes = {path.stem: path for path in (assets / 'ponder').glob('*.nbt')}
+        gauges = next((source / 'java').rglob('Gauge.java')).read_text()
+        lesson_ids = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', gauges, re.MULTILINE)}
+        assert len(registered) == len(lesson_ids)
+        assert {item.lower() for item in registered} == set(scenes) == lesson_ids
+        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path,' in registration
+        assert 'COMPASS' not in registration
+        assert ('setDisplayBoardText' in registration) == modern
+        assert ('DISPLAY_LINK' in registration) == modern
+        if modern:
+            assert messages[MOD+'.display_source.instrument_reading'] == 'Instrument Reading'
+        for scene in scenes.values():
+            verify_lesson(scene, modern)
+        for suffix in ['header'] + [f'text_{i}' for i in range(1, 7 if modern else 3)]:
+            labels = [messages[f'{MOD}.ponder.{item}.{suffix}'] for item in lesson_ids]
+            assert all(label and '%' not in label.replace('%%','') for label in labels)
+            if suffix in ('header', 'text_1', 'text_2'):
+                assert len(set(labels)) == len(lesson_ids), suffix
+        for key, label in messages.items():
+            if key.startswith(MOD + '.ponder.'):
+                assert key.split('.')[2] in lesson_ids
+                assert 'compass' not in label.lower()
+                if not modern:
+                    assert 'Display Link' not in label and 'Display Board' not in label
     for platform in (ROOT / 'platforms').glob('*-1.*'):
         resources = platform / 'src/main/resources'
         if platform.name in ('forge-1.12.2', 'forge-1.16.5'):

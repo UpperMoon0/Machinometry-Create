@@ -33,6 +33,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Gauge.ID)
 @PrefixGameTestTemplate(false)
 public final class KineticGameTests {
+    @GameTest(template = "workbench", timeoutTicks = 80)
+    public static void displayLink(GameTestHelper helper) {
+        IndustrialFixtures.displayLink(helper);
+    }
+
     @GameTest(template = "workbench", timeoutTicks = 240)
     public static void millstoneProcessing(GameTestHelper helper) {
         IndustrialFixtures.processing(helper, false);

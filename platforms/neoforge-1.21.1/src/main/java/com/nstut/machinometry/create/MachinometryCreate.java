@@ -1,5 +1,6 @@
 package com.nstut.machinometry.create;
 
+import com.simibubi.create.api.registry.CreateRegistries;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -21,6 +22,9 @@ public final class MachinometryCreate {
             var block = blocks.register(gauge.path, gauge::block);
             items.registerSimpleBlockItem(gauge.path, block);
         }
+        var sources = DeferredRegister.create(CreateRegistries.DISPLAY_SOURCE, Gauge.ID);
+        sources.register(InstrumentDisplaySource.ID, InstrumentDisplaySource::create);
+        sources.register(bus);
         blocks.register(bus);
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {

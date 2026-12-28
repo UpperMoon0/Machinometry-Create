@@ -81,7 +81,7 @@ def data(path, modern, legacy_ids=None):
           {'replace': False, 'values': ids})
 
 
-def structure(name, source, instrument=None):
+def structure(instrument, assets, display):
     # Minimal Java structure NBT for the Ponder world.
     def string(s):
         return struct.pack('>H', len(s)) + s.encode()
@@ -100,7 +100,7 @@ def structure(name, source, instrument=None):
         return result + b'\0'
     def block(pos, idx, nbt=b''):
         return vector('pos', pos) + tag(3, 'state', num(idx)) + nbt + b'\0'
-    width = 7 if instrument else 5
+    width = 7
     base = [block((x, 0, z), 0) for x in range(width) for z in range(width)]
     palette = [state('minecraft:polished_andesite')]
     parts = []
@@ -136,103 +136,101 @@ def structure(name, source, instrument=None):
         place(x, 'minecraft:hopper', y=1, z=z, facing='east')
         place(x+1, 'minecraft:barrel', y=1, z=z, facing='north')
 
-    if instrument:
-        # A free-standing brass control column with its own redstone alarm lamp.
-        bearing = {'clamp': 'x'} if instrument in SHAFTS | PIPES else {}
-        place(3, MOD+':'+instrument, z=2, facing='north', powered='false', **bearing)
-        place(0, 'brass_casing', y=1)
-        place(0, 'minecraft:redstone_lamp', lit='false')
-        place(0, MOD+':'+instrument, z=2, facing='north', powered='false',
-              **({'clamp': 'none'} if bearing else {}))
-        frequency = tag(11, 'Freq', num(4) + b''.join(map(num, (0, 0, 0, 1))))
-        if instrument in SHAFTS:
-            place(1, 'creative_motor', facing='east')
-            for x in (2, 3, 4):
-                place(x, 'shaft', axis='x')
-            place(5, 'mechanical_press', facing='east')
-            place(5, 'depot', y=1)
-        elif instrument in PIPES or instrument == 'fluid_tank_gauge':
-            water_feed()
-            if instrument in PIPES:
-                for x in (3, 4):
-                    place(x, 'fluid_pipe', east='true', west='true', north='false', south='false',
-                          up='false', down='false')
-            place(5 if instrument in PIPES else 3, 'fluid_tank', bottom='true', top='true', shape='window')
-        elif instrument == 'generator_output_meter':
-            place(3, 'creative_motor', facing='east')
-            place(4, 'shaft', axis='x')
-            place(5, 'mechanical_press', facing='east')
-            place(5, 'depot', y=1)
-        elif instrument in ('press_cycle_gauge', 'kinetic_load_meter'):
-            place(1, 'creative_motor', facing='east')
-            place(2, 'shaft', axis='x')
-            place(3, 'mechanical_press', facing='east')
-            place(3, 'depot', y=1)
-        elif instrument == 'mechanical_processing_meter':
-            place(3, 'creative_motor', y=1, facing='up')
-            place(3, 'millstone')
-            place(3, 'minecraft:hopper', y=3, facing='down')
-        elif instrument == 'railway_cargo_meter':
-            # Stationary pickup and the opposing face on a bearing-mounted cargo arm.
-            interface = entity('portable_storage_interface', integer('Distance', 1) + integer('Timer', 12))
-            place(3, 'portable_storage_interface', facing='east', nbt=interface)
-            place(3, 'minecraft:hopper', y=1, facing='west')
-            place(2, 'minecraft:barrel', y=1, facing='north')
-            place(5, 'portable_storage_interface', facing='west', nbt=interface)
-            place(5, 'minecraft:barrel', z=4, facing='up')
-            place(5, 'mechanical_bearing', z=5, facing='north')
-            place(5, 'creative_motor', z=6, facing='north')
-        elif instrument == 'belt_throughput_meter':
-            for x, part in enumerate(('start', 'middle', 'middle', 'end'), 2):
-                data = controller(2,2,3) + integer('IsController', int(x == 2))
-                data += integer('Length', 4) + integer('Index', x - 2)
-                place(x, 'belt', facing='east', slope='horizontal', casing='false', part=part,
-                      nbt=entity('belt', data))
-            place(2, 'creative_motor', z=4, facing='north')
-            place(2, 'minecraft:hopper', y=3, facing='down')
-            place(5, 'minecraft:hopper', y=1, facing='east')
-            place(6, 'minecraft:barrel', y=1, facing='north')
-        elif instrument in ('factory_status_gauge', 'stock_link_indicator'):
-            stock_network(4, 4)
-            slots = b''
-            for slot, item in zip(('top_left','top_right','bottom_left','bottom_right'),
-                                  ('iron_ingot','copper_ingot','gold_ingot','redstone')):
-                stack = tag(8, 'id', string('minecraft:'+item)) + tag(1, 'Count', b'\1') + integer('count', 1)
-                slots += compound(slot, frequency + integer('FilterAmount', 1) + compound('Filter', stack))
-            place(3, 'brass_casing', y=1)
-            place(3, 'factory_gauge', face='floor', facing='north', nbt=entity('factory_panel', slots))
-        elif instrument == 'package_logistics_meter':
-            stock_network(3, 3)
-        elif instrument.startswith('boiler_') or instrument == 'engine_efficiency_meter':
-            # Four blocks are required for boiler level one. The controller is the NW corner.
-            water_feed()
+    bearing = {'clamp': 'x'} if instrument in SHAFTS | PIPES else {}
+    place(3, MOD+':'+instrument, z=2, facing='north', powered='false', **bearing)
+    if display:
+        # A north-facing row has its controller at the east end. Drive the west
+        # tile from underneath, with the motor one block in front of its cog.
+        for x in range(3):
+            info = integer('Controller', int(x == 2)) + integer('XSize', 3) + integer('YSize', 1)
+            for line in (0, 1):
+                info += compound('Display'+str(line), tag(8, 'Key', string('Default')))
+            place(x, 'display_board', z=2, facing='north', up='false', down='false',
+                  nbt=entity('flap_display', info))
+        place(0, 'cogwheel', y=1, z=2, axis='z')
+        place(0, 'creative_motor', y=1, z=1, facing='south')
+        offset = compound('TargetOffset', integer('X', -1) + integer('Y', -1) + integer('Z', 0))
+        source = compound('Source', tag(8, 'Id', string(MOD + ':instrument_reading')))
+        place(3, 'display_link', y=3, z=2, facing='up', powered='false',
+              nbt=entity('display_link', offset + integer('TargetLine', 0) + source))
+    frequency = tag(11, 'Freq', num(4) + b''.join(map(num, (0, 0, 0, 1))))
+    if instrument in SHAFTS:
+        place(1, 'creative_motor', facing='east')
+        for x in (2, 3, 4):
+            place(x, 'shaft', axis='x')
+        place(5, 'mechanical_press', facing='east')
+        place(5, 'depot', y=1)
+    elif instrument in PIPES or instrument == 'fluid_tank_gauge':
+        water_feed()
+        if instrument in PIPES:
             for x in (3, 4):
-                for z in (3, 4):
-                    place(x, 'blaze_burner', y=1, z=z, blaze='kindled', facing='north')
-                    info = controller(3,2,3)
-                    if (x,z) == (3,3):
-                        heat = integer('Engines', 1) + integer('ActiveHeat', 4) + integer('Supply', 10)
-                        info = integer('Size', 2) + integer('Height', 1) + compound('Boiler', heat)
-                    place(x, 'fluid_tank', z=z, bottom='true', top='true', shape='plain',
-                          nbt=entity('fluid_tank', info))
-            place(4, 'steam_engine', y=3, face='floor', facing='north')
-            place(4, 'powered_shaft', y=5, axis='x')
-            for x in (3, 5):
-                place(x, 'shaft', y=5, axis='x')
-        else:
-            raise ValueError('Missing remote panel machine for ' + instrument)
-    elif source == 'shaft':
-        place(2, 'creative_motor', z=0, facing='south')
-        for z in (1, 2, 3):
-            place(2, 'shaft', z=z, axis='z')
-        place(2, 'mechanical_press', z=4, facing='south')
-        place(2, 'depot', y=1, z=4)
-        place(1, MOD+':'+name, z=2, facing='west', powered='false', clamp='z')
+                place(x, 'fluid_pipe', east='true', west='true', north='false', south='false',
+                      up='false', down='false')
+        place(5 if instrument in PIPES else 3, 'fluid_tank', bottom='true', top='true', shape='window')
+    elif instrument == 'generator_output_meter':
+        place(3, 'creative_motor', facing='east')
+        place(4, 'shaft', axis='x')
+        place(5, 'mechanical_press', facing='east')
+        place(5, 'depot', y=1)
+    elif instrument in ('press_cycle_gauge', 'kinetic_load_meter'):
+        place(1, 'creative_motor', facing='east')
+        place(2, 'shaft', axis='x')
+        place(3, 'mechanical_press', facing='east')
+        place(3, 'depot', y=1)
+    elif instrument == 'mechanical_processing_meter':
+        place(3, 'creative_motor', y=1, facing='up')
+        place(3, 'millstone')
+        place(3, 'minecraft:hopper', y=3, facing='down')
+    elif instrument == 'railway_cargo_meter':
+        # Stationary pickup and the opposing face on a bearing-mounted cargo arm.
+        interface = entity('portable_storage_interface', integer('Distance', 1) + integer('Timer', 12))
+        place(3, 'portable_storage_interface', facing='east', nbt=interface)
+        place(3, 'minecraft:hopper', y=1, facing='west')
+        place(2, 'minecraft:barrel', y=1, facing='north')
+        place(5, 'portable_storage_interface', facing='west', nbt=interface)
+        place(5, 'minecraft:barrel', z=4, facing='up')
+        place(5, 'mechanical_bearing', z=5, facing='north')
+        place(5, 'creative_motor', z=6, facing='north')
+    elif instrument == 'belt_throughput_meter':
+        for x, part in enumerate(('start', 'middle', 'middle', 'end'), 2):
+            data = controller(2,2,3) + integer('IsController', int(x == 2))
+            data += integer('Length', 4) + integer('Index', x - 2)
+            place(x, 'belt', facing='east', slope='horizontal', casing='false', part=part,
+                  nbt=entity('belt', data))
+        place(2, 'creative_motor', z=4, facing='north')
+        place(2, 'minecraft:hopper', y=3, facing='down')
+        place(5, 'minecraft:hopper', y=1, facing='east')
+        place(6, 'minecraft:barrel', y=1, facing='north')
+    elif instrument in ('factory_status_gauge', 'stock_link_indicator'):
+        stock_network(4, 4)
+        slots = b''
+        for slot, item in zip(('top_left','top_right','bottom_left','bottom_right'),
+                              ('iron_ingot','copper_ingot','gold_ingot','redstone')):
+            stack = tag(8, 'id', string('minecraft:'+item)) + tag(1, 'Count', b'\1') + integer('count', 1)
+            slots += compound(slot, frequency + integer('FilterAmount', 1) + compound('Filter', stack))
+        place(3, 'brass_casing', y=1)
+        place(3, 'factory_gauge', face='floor', facing='north', nbt=entity('factory_panel', slots))
+    elif instrument == 'package_logistics_meter':
+        stock_network(3, 3)
+    elif instrument.startswith('boiler_') or instrument == 'engine_efficiency_meter':
+        # Four blocks are required for boiler level one. The controller is the NW corner.
+        water_feed()
+        for x in (3, 4):
+            for z in (3, 4):
+                place(x, 'blaze_burner', y=1, z=z, blaze='kindled', facing='north')
+                info = controller(3,2,3)
+                if (x,z) == (3,3):
+                    heat = integer('Engines', 1) + integer('ActiveHeat', 4) + integer('Supply', 10)
+                    info = integer('Size', 2) + integer('Height', 1) + compound('Boiler', heat)
+                place(x, 'fluid_tank', z=z, bottom='true', top='true', shape='plain',
+                      nbt=entity('fluid_tank', info))
+        place(4, 'steam_engine', y=3, face='floor', facing='north')
+        place(4, 'powered_shaft', y=5, axis='x')
+        for x in (3, 5):
+            place(x, 'shaft', y=5, axis='x')
     else:
-        place(2, 'creative_motor', y=1, z=2, facing='up')
-        place(2, 'millstone', z=2)
-        place(1, MOD+':'+name, z=2, facing='west', powered='false')
-    contents = vector('size', [width,6 if instrument else 3,width]) + array(10, 'palette', palette)
+        raise ValueError('Missing machine for ' + instrument)
+    contents = vector('size', [width,6,width]) + array(10, 'palette', palette)
     contents += array(10, 'blocks', base + parts)
     contents += array(10, 'entities', []) + tag(3, 'DataVersion', num(3465))
     template = ROOT / 'shared/src/gameTest/resources/data' / MOD / 'structure/workbench.nbt'
@@ -244,44 +242,110 @@ def structure(name, source, instrument=None):
     farm += array(10, 'blocks', [block((0, 0, 0), 0)])
     farm += array(10, 'entities', []) + tag(3, 'DataVersion', num(3955))
     template.with_name('factory.nbt').write_bytes(gzip.compress(tag(10, '', farm + b'\0'), mtime=0))
-    (ART / 'ponder').mkdir(exist_ok=True)
-    (ART / f'ponder/{name}.nbt').write_bytes(gzip.compress(tag(10, '', contents + b'\0'), mtime=0))
+    (assets / 'ponder').mkdir(parents=True, exist_ok=True)
+    (assets / f'ponder/{instrument}.nbt').write_bytes(gzip.compress(tag(10, '', contents + b'\0'), mtime=0))
 
+
+LESSONS = {
+    'precision_tachometer': ('Checking shaft direction',
+        'Clip the tachometer across the shaft. Keep both ends free to transmit rotation.',
+        'Reverse the motor. Goggles show signed RPM while the needle follows the magnitude.'),
+    'stress_load_gauge': ('Watching network stress',
+        'Mount the load gauge on the shaft feeding the press. It reads the entire kinetic network.',
+        'The needle compares stress demand in SU with generated capacity. A full dial leaves no margin.'),
+    'stress_capacity_gauge': ('Finding shortfalls in stress reserve',
+        'Clip the reserve gauge onto a driven shaft to check how much stress capacity is still free.',
+        'A brief load spike lowers the minimum reserve for ten seconds, even after demand falls.'),
+    'kinetic_load_meter': ('Isolating the load of one press',
+        'Attach the meter to the press housing. Leave its shaft connected to the motor.',
+        'The meter reports this press’s stress impact in SU. Changing its speed changes its load.'),
+    'overstress_indicator': ('Detecting an overstressed drive',
+        'Fit the trip relay to a shaft on the network you want to protect.',
+        'When demand exceeds capacity, the drive stalls and the relay trips. A normal stop leaves it clear.'),
+    'generator_output_meter': ('Measuring one generator’s contribution',
+        'Mount the meter on the motor housing, away from its output shaft.',
+        'Read the capacity this source contributes in SU. Other generators contribute separately.'),
+    'network_activity_gauge': ('Counting rotating network members',
+        'Clamp the gauge to a shaft in the drive you want to watch.',
+        'A rotating drive reports its network member count. When rotation stops the count drops to zero.'),
+    'belt_throughput_meter': ('Counting items on one belt segment',
+        'Place the meter beside a straight belt segment between the feed and collection points.',
+        'Count items crossing this segment per second. A stack contributes its item count.'),
+    'press_cycle_gauge': ('Following a press stroke',
+        'Mount the gauge against the press above its depot. Keep the working space below clear.',
+        'The reading follows progress in cycle ticks and returns to zero when the press is idle.'),
+    'mechanical_processing_meter': ('Counting completed milling recipes',
+        'Feed the driven millstone through a hopper and attach the meter to its side.',
+        'Each finished milling recipe adds one cycle to the last second. An idle millstone counts none.'),
+    'pump_flow_meter': ('Measuring delivered fluid',
+        'Clamp onto the straight pipe between the pump and receiving tank. Keep this run unbranched.',
+        'The meter counts fluid accepted at the destination per second. A full tank rejects new deliveries.'),
+    'pump_pressure_gauge': ('Checking discharge pressure',
+        'Clip the pressure gauge to the straight outlet pipe after the mechanical pump.',
+        'This reads outward pipe pressure. Pressure can remain even when the receiving tank is full.'),
+    'fluid_tank_gauge': ('Checking a tank’s fill level',
+        'Attach the gauge to a storage tank connected to the pump outlet.',
+        'Compare the stored amount with tank capacity. Filling this tank raises the needle toward full scale.'),
+    'boiler_water_gauge': ('Checking the boiler water feed',
+        'Place the gauge on a boiler tank supplied by a driven mechanical pump.',
+        'Watch the water supplied per tick. A weak water feed can limit the boiler even with hot burners.'),
+    'boiler_heat_gauge': ('Reading burner heat under a boiler',
+        'Fuel the burners beneath a boiler and mount the heat gauge against a tank block.',
+        'The dial shows Create heat levels. Fueling more burners raises the available heat.'),
+    'boiler_level_gauge': ('Finding the effective boiler level',
+        'Mount the level gauge on a heated tank with a water supply and an attached steam engine.',
+        'Size, heat and water each limit output. Four tank blocks support one level in this example.'),
+    'engine_efficiency_meter': ('Checking steam engine efficiency',
+        'Attach the meter to the boiler feeding this engine. The powered shaft sits two blocks above the engine.',
+        'The reading shows the share of full output available to each engine. Extra engines can dilute it.'),
+    'factory_status_gauge': ('Checking factory stock targets',
+        'Attach the gauge to a Factory Gauge with active stock panels on the Packager’s network.',
+        'Each satisfied panel adds one. When a panel is waiting for its network the reading is unavailable.'),
+    'stock_link_indicator': ('Spotting panels waiting for stock links',
+        'Mount the indicator on the Factory Gauge. Its panels use the Stock Link on the Packager.',
+        'The dial counts panels waiting for their network. Low stock alone does not mean a lost link.'),
+    'package_logistics_meter': ('Counting packages at a Packager',
+        'Mount the meter on the Packager connected to storage. Keep the output hopper clear.',
+        'The reading counts completed package operations per second, independent of the contents of each box.'),
+    'railway_cargo_meter': ('Counting cargo handoffs',
+        'Face two Portable Storage Interfaces across a one-block gap. Attach the meter to the stationary side.',
+        'While docked, each successful transfer counts as one operation, regardless of stack size.'),
+    'machine_uptime_meter': ('Timing shaft uptime',
+        'Clamp the uptime meter onto a running shaft. It watches rotation over the last ten seconds.',
+        'Stop a continuously running shaft for five seconds and its uptime falls to half scale.'),
+}
+
+DISPLAY_STEPS = [
+    'Drive the board with a cogwheel, here at 32 RPM. Hold a Display Link and right-click the board.',
+    'Place that Display Link on the top face of the instrument. Its base must touch the gauge.',
+    'Right-click the link, choose Instrument Reading, select the first line and confirm.',
+    'The board follows the measurement. Keep the link free of redstone power so it can send updates.',
+]
 
 lang = {}
-for i, (name, component, scale, legend, kind) in enumerate(DIALS):
+for name, *_ in DIALS:
     lang['block.'+MOD+'.'+name] = name.replace('_',' ').title()
 lang['block.' + MOD + '.stress_capacity_gauge'] = 'Ten-Second Reserve Gauge'
 lang['block.' + MOD + '.overstress_indicator'] = 'Overstress Trip Relay'
-for name, source, header, first, second in [
-        ('precision_tachometer', 'shaft', 'Checking shaft direction',
-         'Clip the tachometer onto the side of a shaft. Leave both ends open for rotation.',
-         'Wear goggles to read signed RPM. Reversing a shaft changes the sign, while the needle shows magnitude.'),
-        ('stress_load_gauge', 'shaft', 'Watching network load',
-         'Attach a stress gauge to a network member. The dial compares demand with generated capacity.',
-         'Sneak and use the gauge to set its warning threshold. The top window turns yellow at the limit.'),
-        ('mechanical_processing_meter', 'millstone', 'Counting completed recipes',
-         'Mount the meter against a millstone, mechanical mixer or press. Let it observe for a second.',
-         'Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.'),
-        ('machine_uptime_meter', 'shaft', 'Checking machine uptime',
-         'A running shaft can turn between jobs. The uptime meter tracks rotation over the last ten seconds.',
-         'Stop the shaft for five seconds and the reading falls from full to half scale.')]:
-    structure(name, source)
-    prefix = MOD+'.ponder.'+name+'.'
-    lang.update({prefix+'header': header, prefix+'text_1': first, prefix+'text_2': second})
+legacy_root = ROOT / 'platforms/forge-1.16.5/src/main/resources'
+legacy_names = {p.stem for p in (legacy_root / 'data' / MOD / 'recipes').glob('*.json')}
+legacy_lang = {}
 for name, *_ in DIALS:
-    schematic = 'remote_panel' if name == 'precision_tachometer' else 'remote_panel_' + name
-    structure(schematic, None, name)
-prefix = MOD + '.ponder.remote_panel.'
-lang[prefix+'header'] = 'Linking a remote panel'
-for i, message in enumerate([
-        'Mount one dial against a machine. Use a compass on that dial first.',
-        'Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.',
-        'Both dials follow the machine. Keep both ends loaded in the same dimension.',
-        'Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.',
-        'Use the compass on the panel again to unlink it. The unlinked dial has no machine behind it, so the lamp goes out.',
-], 1):
-    lang[prefix+f'text_{i}'] = message
+    title, first, second = LESSONS[name]
+    prefix = MOD + '.ponder.' + name + '.'
+    lesson = {prefix+'header': title, prefix+'text_1': first, prefix+'text_2': second}
+    lang.update(lesson)
+    for i, message in enumerate(DISPLAY_STEPS, 3):
+        lang[prefix+f'text_{i}'] = message
+    structure(name, ART, True)
+    if name in legacy_names:
+        assets = legacy_root / 'assets' / MOD
+        structure(name, assets, False)
+        legacy_lang.update(lesson)
+        key = 'block.'+MOD+'.'+name
+        legacy_lang[key] = lang[key]
+lang[MOD+'.display_source.instrument_reading'] = 'Instrument Reading'
+write(legacy_root / 'assets' / MOD / 'lang/en_us.json', legacy_lang)
 write(ART / 'lang/en_us.json', lang)
 for path in (ROOT / 'platforms').iterdir():
     # 1.12.2 uses the port's own metadata-based crafting recipes.

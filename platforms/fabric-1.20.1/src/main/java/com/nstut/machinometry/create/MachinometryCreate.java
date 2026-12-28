@@ -1,5 +1,6 @@
 package com.nstut.machinometry.create;
 
+import com.simibubi.create.api.registry.CreateBuiltInRegistries;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
@@ -15,6 +16,8 @@ public final class MachinometryCreate implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(CreateBuiltInRegistries.DISPLAY_SOURCE,
+                new ResourceLocation(Gauge.ID, InstrumentDisplaySource.ID), InstrumentDisplaySource.create());
         for (Gauge gauge : Gauge.values()) {
             var id = new ResourceLocation(Gauge.ID, gauge.path);
             var block = Registry.register(BuiltInRegistries.BLOCK, id, gauge.block());

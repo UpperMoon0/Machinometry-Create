@@ -12,7 +12,7 @@ Install Forge 36.2.42 for Minecraft 1.16.5, Machinometry 0.1.0, [Create 0.3.2g](
 - The Railway Cargo Meter counts successful item operations at a stationary Portable Storage Interface. Use the interface as the recipe core. Each partial or complete load or unload counts once, even if several items move. Simulated and rejected calls do not count. In this version it works with moving contraptions.
 - Steam boiler, powered shaft, factory panels, stock links, packages and trains from later Create releases are absent in this generation.
 
-Wear Engineer’s Goggles to inspect the gauge. Hover over any Machinometry Create dial in your inventory and hold the Ponder key. Choose **Linking a remote panel** to see how a compass pairs two dials. The Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter also have their own lessons.
+Wear Engineer’s Goggles to inspect the gauge. Hold the Ponder key over a dial in your inventory for its mounting lesson. Create 0.3.2g does not include Display Links.
 
 ## Verification
 

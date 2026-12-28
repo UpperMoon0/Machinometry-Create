@@ -8,13 +8,10 @@ sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json' }
 def legacyAssets = fileTree('../../shared/src/main/resources')
 legacyAssets.include 'assets/machinometry_create/models/block/*_clamp*.json'
-legacyAssets.include 'assets/machinometry_create/lang/**', 'assets/machinometry_create/textures/**',
-        'assets/machinometry_create/ponder/remote_panel.nbt'
+legacyAssets.include 'assets/machinometry_create/textures/**'
 catalogue.each { recipe ->
     def id = recipe.name - '.json'
-    legacyAssets.include "assets/machinometry_create/ponder/${id}.nbt",
-            "assets/machinometry_create/ponder/remote_panel_${id}.nbt",
-            "assets/machinometry_create/blockstates/${id}.json",
+    legacyAssets.include "assets/machinometry_create/blockstates/${id}.json",
             "assets/machinometry_create/models/item/${id}.json",
             "assets/machinometry_create/models/block/${id}.json",
             "assets/machinometry_create/models/block/${id}_alarm.json"

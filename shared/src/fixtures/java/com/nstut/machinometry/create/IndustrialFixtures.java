@@ -3,6 +3,9 @@ package com.nstut.machinometry.create;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.OrientedContraptionEntity;
 import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
@@ -32,6 +35,46 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 final class IndustrialFixtures {
+    static void displayLink(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var shaft = helper.absolutePos(new BlockPos(2, 1, 2));
+        var probe = shaft.north();
+        var source = DisplaySource.get(ResourceLocation.tryParse("machinometry_create:instrument_reading"));
+        helper.assertTrue(source != null, "Display Link source not registered");
+        for (String id : new String[] {"inventory_gauge", "tank_gauge", "energy_gauge",
+                "item_flow_meter", "fluid_flow_meter", "energy_flow_meter"}) {
+            var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse("machinometry:" + id));
+            level.setBlockAndUpdate(probe, block.defaultBlockState());
+            helper.assertTrue(DisplaySource.getAll(level, probe).contains(source), "Missing Display Link on " + id);
+        }
+        level.setBlockAndUpdate(shaft.west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(shaft, AllBlocks.SHAFT.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        level.setBlockAndUpdate(probe, BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(
+                Gauge.ID + ":" + Gauge.PRECISION_TACHOMETER.path)).defaultBlockState()
+                .setValue(ProbeBlock.FACING, Direction.NORTH));
+        var sign = probe.east();
+        level.setBlockAndUpdate(sign.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+        level.setBlockAndUpdate(probe.above(), AllBlocks.DISPLAY_LINK.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.UP));
+        var link = (DisplayLinkBlockEntity) level.getBlockEntity(probe.above());
+        link.target(sign);
+        link.activeSource = source;
+        link.getSourceConfig().putString("Label", "A");
+        helper.runAfterDelay(40, () -> {
+            var tachometer = (ProbeBlockEntity) level.getBlockEntity(probe);
+            var target = (SignBlockEntity) level.getBlockEntity(sign);
+            helper.assertTrue(tachometer.reading().available() && link.activeSource == source,
+                    "No live tachometer or source");
+            String actual = target.getFrontText().getMessage(0, false).getString();
+            String expected = "A " + tachometer.reading().value().toPlainString() + " RPM";
+            helper.assertTrue(expected.equals(actual), "Sign expected " + expected + ", got " + actual);
+            helper.succeed();
+        });
+    }
+
     static void processing(GameTestHelper helper, boolean mixing) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 3, 2));

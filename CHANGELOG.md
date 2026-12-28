@@ -2,7 +2,7 @@
 
 ## 0.0.1 — Unreleased
 
-- Ponder now shows the selected instrument on its own machinery and a matching remote panel.
+- Each instrument has its own Ponder lesson on supported versions. Create 6 Display Links can read all Machinometry gauges.
 - Added read-only Lua access through the optional Machinometry computer interface.
 - Replaced cropped mechanism symbols with full-size markings on the mounting plates.
 - Added split collars around bare shafts and straight pipes. The flow meter now follows an unbranched intake and the pressure gauge reads native discharge pressure.
@@ -11,7 +11,7 @@
 - Added stepped brass dials and walnut casings.
 - Added physical kinetic, processing, steam and logistics instrumentation.
 - The Engine Efficiency Meter can read a Steam Engine directly while it drives its powered shaft.
-- Added **Linking a remote panel** to every dial with Ponder support. Each lesson shows two matching instruments on a compatible setup, including straight copper pipe runs for both pump meters. It demonstrates compass pairing, a separate panel alarm and unlinking.
+
 - Added Engineer’s Goggles readings and introductory Ponder scenes for the Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter.
 - The Mechanical Processing Meter counts completed millstone recipes on all editions and mechanical mixing recipes on 1.16.5 and newer.
 - Added a fifteen-instrument edition for Create 0.3.2g on Forge 1.16.5, with a Portable Storage Interface operation counter, native goggles readings, Furnace Engine monitoring through an attached Flywheel and instrument-specific Ponder lessons.

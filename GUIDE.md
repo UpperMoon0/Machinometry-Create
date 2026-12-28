@@ -4,6 +4,10 @@ In local mode the sensor is directly behind the face. The dial marks zero, midpo
 
 ## Watching a production line from a control room
 
+On 1.16.5 and newer, hold the Ponder key over any dial from this add-on in your inventory. **Linking a remote panel** demonstrates the steps with two Precision Tachometers. The same method works for pairs of other matching instruments.
+
+![A Create Ponder demonstration showing where to mount a matching remote dial](docs/ponder.png)
+
 Place a Mechanical Processing Meter against a millstone. Place a second Mechanical Processing Meter on the control panel within 64 blocks. Use a compass on the first meter, then on the second within 1,200 game ticks. Both meters need to be loaded in the same dimension. The control panel can run its own warning lamp and comparator. Use the compass on the panel again to return it to local sampling.
 
 For a quick check, feed one wheat into the powered millstone after the dial warms up. Both dials should briefly show one completed cycle, even when several items come out. A nearby Machine Uptime Meter can still read 100% after the millstone runs out of wheat. Check that the shaft keeps turning before looking for an interruption in the wheat supply.

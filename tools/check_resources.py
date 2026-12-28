@@ -52,10 +52,20 @@ def verify():
     for root in ('shared', 'platforms/forge-1.16.5'):
         registration = next((ROOT / root / 'src/main/java').rglob('Scenes.java')).read_text()
         registered = re.findall(r'scene\(helper, Gauge\.([A-Z_]+),', registration)
-        assert {item.lower() for item in registered} == set(scenes)
+        assert {item.lower() for item in registered} | {'remote_panel'} == set(scenes)
+        assert 'for (Gauge gauge : Gauge.values()) remotePanel(helper, gauge);' in registration
+        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), "remote_panel"' in registration
+        assert registration.count('new ItemStack(Items.COMPASS)') == 3
+        for i in range(1, 6):
+            assert translations[f'{MOD}.ponder.remote_panel.text_{i}'] in registration
+    for key, text in translations.items():
+        if key.startswith(MOD + '.ponder.'):
+            # Ponder formats each label without arguments, even in paused scenes.
+            assert '%' not in text.replace('%%', ''), key
     for scene in scenes.values():
         data = gzip.decompress(scene.read_bytes())
-        assert (MOD + ':' + scene.stem).encode() in data
+        instrument = 'precision_tachometer' if scene.stem == 'remote_panel' else scene.stem
+        assert (MOD + ':' + instrument).encode() in data
         target = 'millstone' if scene.stem == 'mechanical_processing_meter' else 'shaft'
         assert ('create:' + target).encode() in data
         for key in ('header','text_1','text_2'):

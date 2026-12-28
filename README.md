@@ -19,7 +19,7 @@ This add-on requires Machinometry and Create on both the server and every client
 1. On 1.16.5 and newer, craft an instrument with a brass sheet above its core component, an electron tube below, and glass panes on either side. Check your recipe viewer for the core component. On Create 6, pick up an electron tube to unlock the recipes.
 2. Place it on a free face of the target block. The dial faces outward. On a belt, choose the exact segment you want to measure.
 3. Wear Engineer’s Goggles to read the current value or use the dial to inspect its recent average. Sneak and use to cycle the alarm threshold. A comparator reports the dial position.
-4. On 1.16.5 and newer, hover over a Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter or Machine Uptime Meter in your inventory and hold the Ponder key for a placement demonstration.
+4. On 1.16.5 and newer, hover over any Machinometry Create dial in your inventory and hold the Ponder key. Choose **Linking a remote panel** to see how a compass pairs two dials. The Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter also have their own lessons.
 
 An idle shaft reads zero. A disconnected or incompatible target has no reading. A newly connected throughput meter needs a full second of server ticks before reporting its first complete interval.
 

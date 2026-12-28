@@ -68,7 +68,7 @@ def data(path, modern):
           {'replace': False, 'values': ids})
 
 
-def structure(name, source):
+def structure(name, source, instrument=None):
     # Minimal Java structure NBT. The workpiece and gauge face west toward the camera.
     def string(s):
         return struct.pack('>H', len(s)) + s.encode()
@@ -88,10 +88,18 @@ def structure(name, source):
     def block(pos, idx):
         return vector('pos', pos) + tag(3, 'state', num(idx)) + b'\0'
     base = [block((x, 0, z), 0) for x in range(5) for z in range(5)]
-    palette = [state('minecraft:polished_andesite'), state('create:shaft', axis='z') if source == 'shaft' else state('create:' + source),
-               state(MOD+':'+name, facing='west', powered='false')]
+    palette = [state('minecraft:polished_andesite')]
+    if name == 'remote_panel':
+        palette += [state('create:shaft', axis='x'), state(MOD+':'+instrument, facing='north', powered='false'),
+                    state('minecraft:smooth_stone')]
+        parts = [block((4,1,2), 1), block((3,1,2), 1), block((3,1,1), 2),
+                 block((1,1,2), 3), block((1,1,1), 2)]
+    else:
+        palette += [state('create:shaft', axis='z') if source == 'shaft' else state('create:' + source),
+                    state(MOD+':'+name, facing='west', powered='false')]
+        parts = [block((2,1,z), 1) for z in ((1,2,3) if source == 'shaft' else (2,))] + [block((1,1,2), 2)]
     contents = vector('size', [5,3,5]) + array(10, 'palette', palette)
-    contents += array(10, 'blocks', base + [block((2,1,z), 1) for z in ((1,2,3) if source == 'shaft' else (2,))] + [block((1,1,2), 2)])
+    contents += array(10, 'blocks', base + parts)
     contents += array(10, 'entities', []) + tag(3, 'DataVersion', num(3465))
     template = ROOT / 'shared/src/gameTest/resources/data' / MOD / 'structure/workbench.nbt'
     template.parent.mkdir(parents=True, exist_ok=True)
@@ -121,10 +129,21 @@ for name, source, header, first, second in [
          'Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.'),
         ('machine_uptime_meter', 'shaft', 'Checking machine uptime',
          'A running shaft can turn between jobs. The uptime meter tracks rotation over the last ten seconds.',
-         'Stop the shaft for five seconds and the reading falls from 100% to 50%.')]:
+         'Stop the shaft for five seconds and the reading falls from full to half scale.')]:
     structure(name, source)
     prefix = MOD+'.ponder.'+name+'.'
     lang.update({prefix+'header': header, prefix+'text_1': first, prefix+'text_2': second})
+structure('remote_panel', 'shaft', 'precision_tachometer')
+prefix = MOD + '.ponder.remote_panel.'
+lang[prefix+'header'] = 'Linking a remote panel'
+for i, message in enumerate([
+        'Mount one dial against a machine. Use a compass on that dial first.',
+        'Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.',
+        'Both dials follow the machine. Keep both ends loaded in the same dimension.',
+        'Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.',
+        'Use the compass on the panel again to unlink it. A dial facing a plain wall has no reading.',
+], 1):
+    lang[prefix+f'text_{i}'] = message
 write(ART / 'lang/en_us.json', lang)
 for path in (ROOT / 'platforms').iterdir():
     if path.is_dir():

@@ -1,11 +1,13 @@
 package com.nstut.machinometry.create;
 
+import net.createmod.catnip.math.Pointing;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.foundation.PonderIndex;
+import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,7 +36,82 @@ public final class Scenes implements PonderPlugin {
                 "Each successful milling or mixing recipe adds one cycle. A press counts strokes, regardless of batch size.");
         scene(helper, Gauge.MACHINE_UPTIME_METER, "Checking machine uptime", "100", "50", "0",
                 "A running shaft can turn between jobs. The uptime meter tracks rotation over the last ten seconds.",
-                "Stop the shaft for five seconds and the reading falls from 100% to 50%.");
+                "Stop the shaft for five seconds and the reading falls from full to half scale.");
+        for (Gauge gauge : Gauge.values()) remotePanel(helper, gauge);
+    }
+
+    private static void reading(CreateSceneBuilder scene, Selection dials, String value, String capacity) {
+        // Ponder pauses the world clock used by needle interpolation. Reset and
+        // apply the full client reading in the same scene tick to snap to each step.
+        scene.world().modifyBlockEntityNBT(dials, ProbeBlockEntity.class,
+                tag -> tag.putBoolean("Available", false));
+        scene.world().modifyBlockEntityNBT(dials, ProbeBlockEntity.class, tag -> {
+            tag.putBoolean("Available", true);
+            tag.putString("Value", value);
+            tag.putString("Capacity", capacity);
+        });
+    }
+
+    private static void remotePanel(PonderSceneRegistrationHelper<ResourceLocation> helper, Gauge gauge) {
+        helper.addStoryBoard(helper.asLocation(gauge.path), "remote_panel", (builder, util) -> {
+            var scene = new CreateSceneBuilder(builder);
+            var shaft = util.select().fromTo(4, 1, 2, 3, 1, 2);
+            var source = util.select().position(3, 1, 1);
+            var receiver = util.select().position(1, 1, 1);
+            var both = source.copy().add(receiver);
+            scene.title("remote_panel", "Linking a remote panel");
+            scene.configureBasePlate(0, 0, 5);
+            scene.scaleSceneView(1.25f);
+            scene.showBasePlate();
+            scene.idle(8);
+            scene.world().showSection(shaft, Direction.DOWN);
+            scene.world().setKineticSpeed(shaft, 64);
+            scene.world().showSection(util.select().position(1, 1, 2), Direction.DOWN);
+            scene.idle(12);
+            scene.world().showSection(source, Direction.SOUTH);
+            reading(scene, source, "64", "0");
+            scene.idle(15);
+            scene.overlay().showText(75).text("Mount one dial against a machine. Use a compass on that dial first.")
+                    .pointAt(util.vector().topOf(3, 1, 1));
+            scene.idle(78);
+            scene.overlay().showControls(util.vector().topOf(3, 1, 1), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(Items.COMPASS));
+            scene.idle(40);
+            scene.world().showSection(receiver, Direction.SOUTH);
+            scene.idle(15);
+            scene.overlay().showText(95).text("Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.")
+                    .pointAt(util.vector().topOf(1, 1, 1));
+            scene.idle(98);
+            scene.overlay().showControls(util.vector().topOf(1, 1, 1), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(Items.COMPASS));
+            scene.idle(15);
+            reading(scene, receiver, "64", "0");
+            scene.effects().indicateSuccess(util.grid().at(1, 1, 1));
+            scene.idle(30);
+            scene.overlay().showText(85).text("Both dials follow the machine. Keep both ends loaded in the same dimension.")
+                    .pointAt(util.vector().topOf(1, 1, 1));
+            scene.idle(20);
+            scene.world().setKineticSpeed(shaft, 192);
+            reading(scene, both, "192", "0");
+            scene.idle(70);
+            scene.overlay().showText(80).text("Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.")
+                    .pointAt(util.vector().topOf(1, 1, 1));
+            scene.idle(82);
+            scene.overlay().showControls(util.vector().topOf(1, 1, 1), Pointing.DOWN, 35).rightClick().whileSneaking();
+            scene.idle(18);
+            scene.world().modifyBlock(util.grid().at(1, 1, 1),
+                    state -> state.setValue(ProbeBlock.POWERED, true), false);
+            scene.idle(35);
+            scene.overlay().showText(95).text("Use the compass on the panel again to unlink it. A dial facing a plain wall has no reading.")
+                    .pointAt(util.vector().topOf(1, 1, 1));
+            scene.idle(98);
+            scene.overlay().showControls(util.vector().topOf(1, 1, 1), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(Items.COMPASS));
+            scene.idle(18);
+            scene.world().modifyBlock(util.grid().at(1, 1, 1),
+                    state -> state.setValue(ProbeBlock.POWERED, false), false);
+            scene.world().modifyBlockEntityNBT(receiver, ProbeBlockEntity.class,
+                    tag -> tag.putBoolean("Available", false));
+            scene.idle(35);
+            scene.markAsFinished();
+        });
     }
 
     private void scene(PonderSceneRegistrationHelper<ResourceLocation> helper, Gauge gauge,
@@ -55,11 +132,7 @@ public final class Scenes implements PonderPlugin {
             scene.overlay().showText(70).text(first).pointAt(util.vector().topOf(2, 1, 2));
             scene.idle(35);
             scene.world().showSection(meter, Direction.EAST);
-            scene.world().modifyBlockEntityNBT(meter, ProbeBlockEntity.class, tag -> {
-                tag.putBoolean("Available", true);
-                tag.putString("Value", start);
-                tag.putString("Capacity", capacity);
-            });
+            reading(scene, meter, start, capacity);
             scene.idle(45);
             scene.overlay().showText(90).text(second).pointAt(util.vector().topOf(1, 1, 2));
             scene.idle(26);
@@ -71,8 +144,7 @@ public final class Scenes implements PonderPlugin {
                 for (int seconds = 1; seconds < 5; seconds++) {
                     String remaining = Integer.toString(100 - seconds * 10);
                     scene.idle(20);
-                    scene.world().modifyBlockEntityNBT(meter, ProbeBlockEntity.class,
-                            tag -> tag.putString("Value", remaining));
+                    reading(scene, meter, remaining, capacity);
                 }
                 scene.idle(20);
             } else if (gauge == Gauge.MECHANICAL_PROCESSING_METER) {
@@ -86,15 +158,10 @@ public final class Scenes implements PonderPlugin {
                 scene.world().modifyBlock(util.grid().at(1, 1, 2),
                         state -> state.setValue(ProbeBlock.POWERED, true), false);
             }
-            scene.world().modifyBlockEntityNBT(meter, ProbeBlockEntity.class, tag -> {
-                tag.putBoolean("Available", true);
-                tag.putString("Value", end);
-                tag.putString("Capacity", capacity);
-            });
+            reading(scene, meter, end, capacity);
             if (gauge == Gauge.MECHANICAL_PROCESSING_METER) {
                 scene.idle(20);
-                scene.world().modifyBlockEntityNBT(meter, ProbeBlockEntity.class,
-                        tag -> tag.putString("Value", "0"));
+                reading(scene, meter, "0", capacity);
             }
             scene.idle(64);
             scene.markAsFinished();

@@ -264,6 +264,46 @@ public final class KineticGameTests {
         });
     }
 
+    @GameTest(template = "workbench", timeoutTicks = 140)
+    public static void pumpDeliveryAtSplit(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pump = helper.absolutePos(new BlockPos(2, 1, 2));
+        var split = pump.east();
+        var branch = split.north();
+        for (var pos : new BlockPos[] {pump.west(), split.east(), branch.north()})
+            level.setBlockAndUpdate(pos, AllBlocks.FLUID_TANK.getDefaultState());
+        level.setBlockAndUpdate(pump, AllBlocks.MECHANICAL_PUMP.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        level.setBlockAndUpdate(branch, AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.Z));
+        level.setBlockAndUpdate(split, AllBlocks.FLUID_PIPE.get().getAxisState(Direction.Axis.X)
+                .setValue(BlockStateProperties.NORTH, true));
+        level.setBlockAndUpdate(pump.south(), AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        level.setBlockAndUpdate(pump.south().west(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        var inlet = (FluidTankBlockEntity) level.getBlockEntity(pump.west());
+        var first = (FluidTankBlockEntity) level.getBlockEntity(split.east());
+        var second = (FluidTankBlockEntity) level.getBlockEntity(branch.north());
+        helper.runAfterDelay(10, () -> inlet.getTankInventory().fill(
+                new FluidStack(Fluids.WATER, 7000), IFluidHandler.FluidAction.EXECUTE));
+        helper.runAfterDelay(50, () -> Gauge.PUMP_FLOW_METER.sample(level, level.getBlockEntity(pump)));
+        helper.runAfterDelay(75, () -> {
+            Gauge.PUMP_FLOW_METER.sample(level, level.getBlockEntity(pump));
+            int a = first.getTankInventory().getFluidAmount();
+            int b = second.getTankInventory().getFluidAmount();
+            helper.runAfterDelay(20, () -> {
+                int left = first.getTankInventory().getFluidAmount() - a;
+                int right = second.getTankInventory().getFluidAmount() - b;
+                var total = Gauge.PUMP_FLOW_METER.sample(level, level.getBlockEntity(pump));
+                helper.assertTrue(left > 0 && right > 0 && total.available() && total.value().intValueExact() == left + right,
+                        "Expected both outlets " + left + " + " + right + ", got " + total);
+                helper.assertTrue(!Gauge.PUMP_FLOW_METER.sample(level, level.getBlockEntity(branch)).available(),
+                        "An outlet beyond a split cannot report the intake total as its own");
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "workbench", timeoutTicks = 170)
     public static void pipeClamps(GameTestHelper helper) {
         var level = helper.getLevel();

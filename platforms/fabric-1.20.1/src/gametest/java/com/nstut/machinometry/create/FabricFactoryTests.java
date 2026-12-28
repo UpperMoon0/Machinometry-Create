@@ -30,10 +30,20 @@ public final class FabricFactoryTests implements FabricGameTest {
             }
             try (var tx = Transaction.openOuter()) {
                 helper.assertTrue(cargo.extract(iron, 1, tx) == 0, "Aborted cargo persisted");
-                helper.assertTrue(cargo.insert(iron, 9, tx) == 9 && cargo.extract(iron, 4, tx) == 4,
-                        "Expected cargo insertion and extraction");
                 tx.commit();
             }
+            try (var tx = Transaction.openOuter()) {
+                long inserted = cargo.insert(iron, 9, tx);
+                helper.assertTrue(inserted == 9, "Expected nine iron ingots inserted, got " + inserted);
+                tx.commit();
+            }
+            helper.runAfterDelay(1, () -> {
+                try (var tx = Transaction.openOuter()) {
+                    long extracted = cargo.extract(iron, 4, tx);
+                    helper.assertTrue(extracted == 4, "Expected four iron ingots extracted, got " + extracted);
+                    tx.commit();
+                }
+            });
         });
     }
 

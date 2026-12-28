@@ -29,8 +29,14 @@ There are three Stressometer upgrades. Use the **Stress Load Gauge** for an earl
 1. On 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
 2. Face the dial outward. On a shaft or straight pipe, attach it to the side and keep both ends open. On a belt, choose the exact segment you want to measure.
 3. Wear Engineer’s Goggles to read the current value or use the dial to inspect its recent average. Sneak and use to cycle the alarm threshold. A comparator reports the dial position.
-4. On 1.16.5 and newer, hover over any Machinometry Create dial in your inventory and hold the Ponder key. Choose **Linking a remote panel** to see how a compass pairs two dials. The Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter also have their own lessons.
+4. On 1.16.5 and newer, hover over any Machinometry Create dial in your inventory and hold the Ponder key. Choose **Linking a remote panel** to see how a compass pairs two copies of your selected dial. The first watches a compatible machine. The second mirrors the first and switches a redstone lamp on a brass control column. The needle positions illustrate pairing, not a live production rate. The Precision Tachometer, Stress Load Gauge, Mechanical Processing Meter and Machine Uptime Meter also have their own lessons.
 
 An idle shaft reads zero. A disconnected or incompatible target has no reading. A newly connected throughput meter needs a full second of server ticks before reporting its first complete interval.
 
 The add-on is available under the [MIT license](LICENSE).
+
+![Pump, pipe run and a matching pair of remote flow meters](docs/workshop-lesson.png)
+
+## Computers
+
+Read these instruments from Lua with the optional [Machinometry computer interface](https://github.com/UpperMoon0/Machinometry/blob/feat/integration-api/docs/computers.md). The computer reads the same server sample as the dial.

@@ -1,5 +1,6 @@
 """Run after resource generation, before launching Minecraft."""
 import gzip
+from io import BytesIO
 from itertools import combinations
 import json
 import re
@@ -44,6 +45,105 @@ def verify_mounts():
                            zip(a['to'], b['to'], a['from'], b['from'])), (model, a, b)
 
 
+def read_scene(scene):
+    """Read the NBT subset used here and resolve state indices to actual placed blocks."""
+    stream = BytesIO(gzip.decompress(scene.read_bytes()))
+
+    def number(size):
+        return int.from_bytes(stream.read(size), 'big')
+
+    def payload(kind):
+        if kind == 1:
+            return number(1)
+        if kind == 11:
+            return [number(4) for _ in range(number(4))]
+        if kind == 3:
+            return number(4)
+        if kind == 8:
+            return stream.read(number(2)).decode()
+        if kind == 9:
+            item = number(1)
+            return [payload(item) for _ in range(number(4))]
+        assert kind == 10, (scene, kind)
+        compound = {}
+        while child := number(1):
+            key = payload(8)
+            compound[key] = payload(child)
+        return compound
+
+    assert number(1) == 10 and payload(8) == ''
+    root = payload(10)
+    result = {}
+    for block in root['blocks']:
+        pos = tuple(block['pos'])
+        assert pos not in result and all(0 <= x < limit for x, limit in zip(pos, root['size']))
+        result[pos] = root['palette'][block['state']].copy()
+        if 'nbt' in block:
+            result[pos]['nbt'] = block['nbt']
+    return result
+
+
+def verify_panel(scene, instrument):
+    blocks = read_scene(scene)
+    dials = {p: b for p, b in blocks.items() if b['Name'].startswith(MOD + ':')}
+    assert set(dials) == {(3, 2, 2), (0, 2, 2)}
+    for (x, _, _), dial in dials.items():
+        assert dial['Name'] == MOD + ':' + instrument, (scene, dial)
+        assert dial['Properties']['facing'] == 'north'
+        if instrument in SHAFTS | PIPES:
+            assert dial['Properties']['clamp'] == ('x' if x == 3 else 'none')
+    assert blocks[0, 2, 3]['Name'] == 'minecraft:redstone_lamp'
+    target = blocks[3, 2, 3]
+    if instrument in SHAFTS:
+        for x in (2, 3, 4):
+            assert blocks[x, 2, 3] == {'Name': 'create:shaft', 'Properties': {'axis': 'x'}}
+    elif instrument in PIPES:
+        assert target['Name'] == 'create:fluid_pipe'
+        assert {d for d, v in target['Properties'].items() if v == 'true'} == {'east', 'west'}
+        assert blocks[2, 2, 3]['Name'] == 'create:mechanical_pump'
+        assert blocks[1, 2, 3]['Name'] == blocks[5, 2, 3]['Name'] == 'create:fluid_tank'
+    elif instrument.startswith('boiler_') or instrument == 'engine_efficiency_meter':
+        assert target['Name'] == 'create:fluid_tank'
+        assert blocks[4, 3, 3]['Name'] == 'create:steam_engine'
+        assert blocks[4, 5, 3]['Name'] == 'create:powered_shaft'
+        assert target['nbt']['Size'] == 2 and target['nbt']['Boiler']['Engines'] == 1
+        for x in (3,4):
+            for z in (3,4):
+                assert blocks[x, 2, z]['Name'] == 'create:fluid_tank'
+                assert blocks[x, 1, z]['Properties']['blaze'] == 'kindled'
+    else:
+        expected = {
+            'fluid_tank_gauge': 'fluid_tank', 'generator_output_meter': 'creative_motor',
+            'kinetic_load_meter': 'mechanical_press', 'press_cycle_gauge': 'mechanical_press',
+            'mechanical_processing_meter': 'millstone', 'belt_throughput_meter': 'belt',
+            'factory_status_gauge': 'factory_gauge', 'stock_link_indicator': 'factory_gauge',
+            'package_logistics_meter': 'packager', 'railway_cargo_meter': 'portable_storage_interface'
+        }
+        assert target['Name'] == 'create:' + expected[instrument], scene
+    assert all(b['Name'] != 'minecraft:smooth_stone' for b in blocks.values())
+    for (x, y, z), part in blocks.items():
+        if part['Name'] == 'create:mechanical_press':
+            assert blocks[x, y-1, z]['Name'] == 'create:depot'
+        if part['Name'] == 'create:mechanical_pump':
+            assert blocks[x, y, z+1]['Name'] == 'create:cogwheel'
+            assert blocks[x-1, y, z+1]['Name'] == 'create:creative_motor'
+        if part['Name'] == 'create:packager':
+            assert blocks[x-1, y, z]['Name'] == 'minecraft:barrel'
+            assert blocks[x, y+1, z]['Name'] == 'create:stock_link'
+            if target['Name'] == 'create:factory_gauge':
+                for slot in ('top_left','top_right','bottom_left','bottom_right'):
+                    assert target['nbt'][slot]['Freq'] == blocks[x, y+1, z]['nbt']['Freq']
+                    assert target['nbt'][slot]['Filter']['id']
+    if instrument == 'belt_throughput_meter':
+        assert [blocks[x, 2, 3]['nbt']['Index'] for x in range(2,6)] == list(range(4))
+        assert blocks[2, 2, 4]['Properties']['facing'] == 'north'
+    if instrument == 'railway_cargo_meter':
+        assert target['Properties']['facing'] == 'east'
+        assert blocks[5, 2, 3]['Name'] == 'create:portable_storage_interface'
+        assert blocks[5, 2, 3]['Properties']['facing'] == 'west'
+        assert blocks[5, 2, 5]['Name'] == 'create:mechanical_bearing'
+
+
 def verify():
     verify_mounts()
     gauge = next((ROOT / 'shared/src/main/java').rglob('Gauge.java'))
@@ -83,12 +183,16 @@ def verify():
                     for side in ('from','to'):
                         assert a[side][axis] != b[side][axis], (name, 'coplanar faces', a, b)
     scenes = {path.stem: path for path in (ART / 'ponder').glob('*.nbt')}
+    panels = {('remote_panel' if n == 'precision_tachometer' else 'remote_panel_' + n): n for n in names}
+    for name, dial in panels.items():
+        verify_panel(scenes[name], dial)
     for root in ('shared', 'platforms/forge-1.16.5'):
         registration = next((ROOT / root / 'src/main/java').rglob('Scenes.java')).read_text()
         registered = re.findall(r'scene\(helper, Gauge\.([A-Z_]+),', registration)
-        assert {item.lower() for item in registered} | {'remote_panel'} == set(scenes)
+        assert {item.lower() for item in registered} | panels.keys() == set(scenes)
         assert 'for (Gauge gauge : Gauge.values()) remotePanel(helper, gauge);' in registration
-        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), "remote_panel"' in registration
+        assert 'Gauge.PRECISION_TACHOMETER ? "remote_panel" : "remote_panel_" + gauge.path' in registration
+        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), schematic,' in registration
         assert registration.count('new ItemStack(Items.COMPASS)') == 3
         for i in range(1, 6):
             assert translations[f'{MOD}.ponder.remote_panel.text_{i}'] in registration
@@ -98,10 +202,15 @@ def verify():
             assert '%' not in text.replace('%%', ''), key
     for scene in scenes.values():
         data = gzip.decompress(scene.read_bytes())
-        instrument = 'precision_tachometer' if scene.stem == 'remote_panel' else scene.stem
-        assert (MOD + ':' + instrument).encode() in data
+        if scene.stem in panels:
+            continue
+        assert (MOD + ':' + scene.stem).encode() in data
         target = 'millstone' if scene.stem == 'mechanical_processing_meter' else 'shaft'
         assert ('create:' + target).encode() in data
+        rig = read_scene(scene)
+        assert rig[2,2,2]['Name'] == 'create:' + target
+        assert rig[1,2,2]['Name'] == MOD + ':' + scene.stem
+        assert any(block['Name'] == 'create:creative_motor' for block in rig.values())
         for key in ('header','text_1','text_2'):
             assert f'{MOD}.ponder.{scene.stem}.{key}' in translations
     for platform in (ROOT / 'platforms').glob('*-1.*'):

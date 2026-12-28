@@ -4,6 +4,7 @@ import json
 import re
 import struct
 from pathlib import Path
+from mounts import PIPES, SHAFTS
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,7 +82,7 @@ def data(path, modern, legacy_ids=None):
 
 
 def structure(name, source, instrument=None):
-    # Minimal Java structure NBT. The workpiece and gauge face west toward the camera.
+    # Minimal Java structure NBT for the Ponder world.
     def string(s):
         return struct.pack('>H', len(s)) + s.encode()
     def num(i):
@@ -97,25 +98,146 @@ def structure(name, source, instrument=None):
         if props:
             result += tag(10, 'Properties', b''.join(tag(8, k, string(v)) for k,v in props.items()) + b'\0')
         return result + b'\0'
-    def block(pos, idx):
-        return vector('pos', pos) + tag(3, 'state', num(idx)) + b'\0'
-    base = [block((x, 0, z), 0) for x in range(5) for z in range(5)]
+    def block(pos, idx, nbt=b''):
+        return vector('pos', pos) + tag(3, 'state', num(idx)) + nbt + b'\0'
+    width = 7 if instrument else 5
+    base = [block((x, 0, z), 0) for x in range(width) for z in range(width)]
     palette = [state('minecraft:polished_andesite')]
-    if name == 'remote_panel':
-        palette += [state('create:shaft', axis='x'), state(MOD+':'+instrument, facing='north', powered='false', clamp='x'),
-                    state('minecraft:smooth_stone'), state(MOD+':'+instrument, facing='north', powered='false', clamp='none')]
-        parts = [block((4,1,2), 1), block((3,1,2), 1), block((3,1,1), 2),
-                 block((1,1,2), 3), block((1,1,1), 4)]
+    parts = []
+
+    def place(x, block_id, y=2, z=3, nbt=b'', **props):
+        palette.append(state('create:' + block_id if ':' not in block_id else block_id, **props))
+        parts.append(block((x, y, z), len(palette) - 1, nbt))
+
+    def integer(key, value):
+        return tag(3, key, num(value))
+
+    def compound(key, data):
+        return tag(10, key, data + b'\0')
+
+    def entity(kind, data):
+        return compound('nbt', tag(8, 'id', string('create:' + kind)) + data)
+
+    def controller(x, y, z):
+        # Create's NBT reader accepts the compound form on every supported loader.
+        return compound('Controller', b''.join(integer(k, v) for k, v in zip('XYZ', (x,y,z))))
+
+    def water_feed():
+        place(1, 'fluid_tank', bottom='true', top='true', shape='window')
+        place(2, 'mechanical_pump', facing='east')
+        place(2, 'cogwheel', z=4, axis='x')
+        place(1, 'creative_motor', z=4, facing='east')
+
+    def stock_network(x, z):
+        place(x - 1, 'minecraft:barrel', z=z, facing='north')
+        place(x, 'packager', z=z, facing='east', linked='true')
+        place(x, 'stock_link', y=3, z=z, face='floor', facing='north',
+              nbt=entity('packager_link', frequency))
+        place(x, 'minecraft:hopper', y=1, z=z, facing='east')
+        place(x+1, 'minecraft:barrel', y=1, z=z, facing='north')
+
+    if instrument:
+        # A free-standing brass control column with its own redstone alarm lamp.
+        bearing = {'clamp': 'x'} if instrument in SHAFTS | PIPES else {}
+        place(3, MOD+':'+instrument, z=2, facing='north', powered='false', **bearing)
+        place(0, 'brass_casing', y=1)
+        place(0, 'minecraft:redstone_lamp', lit='false')
+        place(0, MOD+':'+instrument, z=2, facing='north', powered='false',
+              **({'clamp': 'none'} if bearing else {}))
+        frequency = tag(11, 'Freq', num(4) + b''.join(map(num, (0, 0, 0, 1))))
+        if instrument in SHAFTS:
+            place(1, 'creative_motor', facing='east')
+            for x in (2, 3, 4):
+                place(x, 'shaft', axis='x')
+            place(5, 'mechanical_press', facing='east')
+            place(5, 'depot', y=1)
+        elif instrument in PIPES or instrument == 'fluid_tank_gauge':
+            water_feed()
+            if instrument in PIPES:
+                for x in (3, 4):
+                    place(x, 'fluid_pipe', east='true', west='true', north='false', south='false',
+                          up='false', down='false')
+            place(5 if instrument in PIPES else 3, 'fluid_tank', bottom='true', top='true', shape='window')
+        elif instrument == 'generator_output_meter':
+            place(3, 'creative_motor', facing='east')
+            place(4, 'shaft', axis='x')
+            place(5, 'mechanical_press', facing='east')
+            place(5, 'depot', y=1)
+        elif instrument in ('press_cycle_gauge', 'kinetic_load_meter'):
+            place(1, 'creative_motor', facing='east')
+            place(2, 'shaft', axis='x')
+            place(3, 'mechanical_press', facing='east')
+            place(3, 'depot', y=1)
+        elif instrument == 'mechanical_processing_meter':
+            place(3, 'creative_motor', y=1, facing='up')
+            place(3, 'millstone')
+            place(3, 'minecraft:hopper', y=3, facing='down')
+        elif instrument == 'railway_cargo_meter':
+            # Stationary pickup and the opposing face on a bearing-mounted cargo arm.
+            interface = entity('portable_storage_interface', integer('Distance', 1) + integer('Timer', 12))
+            place(3, 'portable_storage_interface', facing='east', nbt=interface)
+            place(3, 'minecraft:hopper', y=1, facing='west')
+            place(2, 'minecraft:barrel', y=1, facing='north')
+            place(5, 'portable_storage_interface', facing='west', nbt=interface)
+            place(5, 'minecraft:barrel', z=4, facing='up')
+            place(5, 'mechanical_bearing', z=5, facing='north')
+            place(5, 'creative_motor', z=6, facing='north')
+        elif instrument == 'belt_throughput_meter':
+            for x, part in enumerate(('start', 'middle', 'middle', 'end'), 2):
+                data = controller(2,2,3) + integer('IsController', int(x == 2))
+                data += integer('Length', 4) + integer('Index', x - 2)
+                place(x, 'belt', facing='east', slope='horizontal', casing='false', part=part,
+                      nbt=entity('belt', data))
+            place(2, 'creative_motor', z=4, facing='north')
+            place(2, 'minecraft:hopper', y=3, facing='down')
+            place(5, 'minecraft:hopper', y=1, facing='east')
+            place(6, 'minecraft:barrel', y=1, facing='north')
+        elif instrument in ('factory_status_gauge', 'stock_link_indicator'):
+            stock_network(4, 4)
+            slots = b''
+            for slot, item in zip(('top_left','top_right','bottom_left','bottom_right'),
+                                  ('iron_ingot','copper_ingot','gold_ingot','redstone')):
+                stack = tag(8, 'id', string('minecraft:'+item)) + tag(1, 'Count', b'\1') + integer('count', 1)
+                slots += compound(slot, frequency + integer('FilterAmount', 1) + compound('Filter', stack))
+            place(3, 'brass_casing', y=1)
+            place(3, 'factory_gauge', face='floor', facing='north', nbt=entity('factory_panel', slots))
+        elif instrument == 'package_logistics_meter':
+            stock_network(3, 3)
+        elif instrument.startswith('boiler_') or instrument == 'engine_efficiency_meter':
+            # Four blocks are required for boiler level one. The controller is the NW corner.
+            water_feed()
+            for x in (3, 4):
+                for z in (3, 4):
+                    place(x, 'blaze_burner', y=1, z=z, blaze='kindled', facing='north')
+                    info = controller(3,2,3)
+                    if (x,z) == (3,3):
+                        heat = integer('Engines', 1) + integer('ActiveHeat', 4) + integer('Supply', 10)
+                        info = integer('Size', 2) + integer('Height', 1) + compound('Boiler', heat)
+                    place(x, 'fluid_tank', z=z, bottom='true', top='true', shape='plain',
+                          nbt=entity('fluid_tank', info))
+            place(4, 'steam_engine', y=3, face='floor', facing='north')
+            place(4, 'powered_shaft', y=5, axis='x')
+            for x in (3, 5):
+                place(x, 'shaft', y=5, axis='x')
+        else:
+            raise ValueError('Missing remote panel machine for ' + instrument)
+    elif source == 'shaft':
+        place(2, 'creative_motor', z=0, facing='south')
+        for z in (1, 2, 3):
+            place(2, 'shaft', z=z, axis='z')
+        place(2, 'mechanical_press', z=4, facing='south')
+        place(2, 'depot', y=1, z=4)
+        place(1, MOD+':'+name, z=2, facing='west', powered='false', clamp='z')
     else:
-        palette += [state('create:shaft', axis='z') if source == 'shaft' else state('create:' + source),
-                    state(MOD+':'+name, facing='west', powered='false', **({'clamp':'z'} if source == 'shaft' else {}))]
-        parts = [block((2,1,z), 1) for z in ((1,2,3) if source == 'shaft' else (2,))] + [block((1,1,2), 2)]
-    contents = vector('size', [5,3,5]) + array(10, 'palette', palette)
+        place(2, 'creative_motor', y=1, z=2, facing='up')
+        place(2, 'millstone', z=2)
+        place(1, MOD+':'+name, z=2, facing='west', powered='false')
+    contents = vector('size', [width,6 if instrument else 3,width]) + array(10, 'palette', palette)
     contents += array(10, 'blocks', base + parts)
     contents += array(10, 'entities', []) + tag(3, 'DataVersion', num(3465))
     template = ROOT / 'shared/src/gameTest/resources/data' / MOD / 'structure/workbench.nbt'
     template.parent.mkdir(parents=True, exist_ok=True)
-    empty = vector('size', [5,4,5]) + array(10,'palette', [palette[0]]) + array(10,'blocks',base)
+    empty = vector('size', [5,4,5]) + array(10,'palette', [palette[0]]) + array(10,'blocks',[block((x, 0, z), 0) for x in range(5) for z in range(5)])
     empty += array(10,'entities',[]) + tag(3,'DataVersion',num(3955))
     template.write_bytes(gzip.compress(tag(10, '', empty + b'\0'), mtime=0))
     farm = vector('size', [28,4,42]) + array(10, 'palette', [palette[0]])
@@ -147,7 +269,9 @@ for name, source, header, first, second in [
     structure(name, source)
     prefix = MOD+'.ponder.'+name+'.'
     lang.update({prefix+'header': header, prefix+'text_1': first, prefix+'text_2': second})
-structure('remote_panel', 'shaft', 'precision_tachometer')
+for name, *_ in DIALS:
+    schematic = 'remote_panel' if name == 'precision_tachometer' else 'remote_panel_' + name
+    structure(schematic, None, name)
 prefix = MOD + '.ponder.remote_panel.'
 lang[prefix+'header'] = 'Linking a remote panel'
 for i, message in enumerate([
@@ -155,7 +279,7 @@ for i, message in enumerate([
         'Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.',
         'Both dials follow the machine. Keep both ends loaded in the same dimension.',
         'Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.',
-        'Use the compass on the panel again to unlink it. A dial facing a plain wall has no reading.',
+        'Use the compass on the panel again to unlink it. The unlinked dial has no machine behind it, so the lamp goes out.',
 ], 1):
     lang[prefix+f'text_{i}'] = message
 write(ART / 'lang/en_us.json', lang)

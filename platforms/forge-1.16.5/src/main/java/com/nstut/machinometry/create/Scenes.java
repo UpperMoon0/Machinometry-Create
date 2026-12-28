@@ -2,6 +2,7 @@ package com.nstut.machinometry.create;
 
 import com.simibubi.create.foundation.ponder.elements.InputWindowElement;
 import com.simibubi.create.foundation.utility.Pointing;
+import net.minecraft.state.properties.BlockStateProperties;
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.ProbeBlockEntity;
 import com.simibubi.create.foundation.ponder.PonderRegistrationHelper;
@@ -54,59 +55,67 @@ public final class Scenes {
     }
 
     private static void remotePanel(PonderRegistrationHelper helper, Gauge gauge) {
-        helper.addStoryBoard(helper.asLocation(gauge.path), "remote_panel", (scene, util) -> {
-            Selection shaft = util.select.fromTo(4, 1, 2, 3, 1, 2);
-            Selection source = util.select.position(3, 1, 1);
-            Selection receiver = util.select.position(1, 1, 1);
+        String schematic = gauge == Gauge.PRECISION_TACHOMETER ? "remote_panel" : "remote_panel_" + gauge.path;
+        helper.addStoryBoard(helper.asLocation(gauge.path), schematic, (scene, util) -> {
+            Selection machine = util.select.fromTo(0, 1, 3, 6, 5, 6);
+            // Sample needle positions in this instrument's own units (including Fabric droplets).
+            int scale = gauge.instrument.fullScale().intValueExact();
+            String low = Integer.toString(scale / 4);
+            String high = Integer.toString((scale * 3 + 3) / 4);
+            Selection source = util.select.position(3, 2, 2);
+            Selection receiver = util.select.position(0, 2, 2);
             Selection both = source.copy().add(receiver);
             scene.title("remote_panel", "Linking a remote panel");
-            scene.configureBasePlate(0, 0, 5);
-            scene.scaleSceneView(1.25f);
+            scene.configureBasePlate(0, 0, 7);
+            scene.scaleSceneView(0.95f);
             scene.showBasePlate();
             scene.idle(8);
-            scene.world.showSection(shaft, Direction.DOWN);
-            scene.world.setKineticSpeed(shaft, 64);
-            scene.world.showSection(util.select.position(1, 1, 2), Direction.DOWN);
+            scene.world.showSection(machine, Direction.DOWN);
+            scene.world.setKineticSpeed(machine, 64);
             scene.idle(12);
             scene.world.showSection(source, Direction.SOUTH);
-            reading(scene, source, "64", "0");
+            reading(scene, source, low, "0");
             scene.idle(15);
             scene.overlay.showText(75).text("Mount one dial against a machine. Use a compass on that dial first.")
-                    .pointAt(util.vector.topOf(3, 1, 1));
+                    .pointAt(util.vector.topOf(3, 2, 2));
             scene.idle(78);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(3, 1, 1), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
+            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(3, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
             scene.idle(40);
             scene.world.showSection(receiver, Direction.SOUTH);
             scene.idle(15);
             scene.overlay.showText(95).text("Within one minute, use the compass on a second dial of the same type, up to 64 blocks away.")
-                    .pointAt(util.vector.topOf(1, 1, 1));
+                    .pointAt(util.vector.topOf(0, 2, 2));
             scene.idle(98);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(1, 1, 1), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
+            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
             scene.idle(15);
-            reading(scene, receiver, "64", "0");
-            scene.effects.indicateSuccess(util.grid.at(1, 1, 1));
+            reading(scene, receiver, low, "0");
+            scene.effects.indicateSuccess(util.grid.at(0, 2, 2));
             scene.idle(30);
             scene.overlay.showText(85).text("Both dials follow the machine. Keep both ends loaded in the same dimension.")
-                    .pointAt(util.vector.topOf(1, 1, 1));
+                    .pointAt(util.vector.topOf(0, 2, 2));
             scene.idle(20);
-            scene.world.setKineticSpeed(shaft, 192);
-            reading(scene, both, "192", "0");
+            scene.world.setKineticSpeed(machine, gauge == Gauge.OVERSTRESS_INDICATOR ? 0 : 192);
+            reading(scene, both, high, "0");
             scene.idle(70);
             scene.overlay.showText(80).text("Sneak and use the panel dial with an empty hand until its alarm is set to 70 percent.")
-                    .pointAt(util.vector.topOf(1, 1, 1));
+                    .pointAt(util.vector.topOf(0, 2, 2));
             scene.idle(82);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(1, 1, 1), Pointing.DOWN).rightClick().whileSneaking(), 35);
+            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().whileSneaking(), 35);
             scene.idle(18);
-            scene.world.modifyBlock(util.grid.at(1, 1, 1),
+            scene.world.modifyBlock(util.grid.at(0, 2, 2),
                     state -> state.setValue(ProbeBlock.POWERED, true), false);
+            scene.world.modifyBlock(util.grid.at(0, 2, 3),
+                    state -> state.setValue(BlockStateProperties.LIT, true), false);
             scene.idle(35);
-            scene.overlay.showText(95).text("Use the compass on the panel again to unlink it. A dial facing a plain wall has no reading.")
-                    .pointAt(util.vector.topOf(1, 1, 1));
+            scene.overlay.showText(95).text("Use the compass on the panel again to unlink it. The unlinked dial has no machine behind it, so the lamp goes out.")
+                    .pointAt(util.vector.topOf(0, 2, 2));
             scene.idle(98);
-            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(1, 1, 1), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
+            scene.overlay.showControls(new InputWindowElement(util.vector.topOf(0, 2, 2), Pointing.DOWN).rightClick().withItem(new ItemStack(Items.COMPASS)), 35);
             scene.idle(18);
-            scene.world.modifyBlock(util.grid.at(1, 1, 1),
+            scene.world.modifyBlock(util.grid.at(0, 2, 2),
                     state -> state.setValue(ProbeBlock.POWERED, false), false);
+            scene.world.modifyBlock(util.grid.at(0, 2, 3),
+                    state -> state.setValue(BlockStateProperties.LIT, false), false);
             scene.world.modifyTileNBT(receiver, ProbeBlockEntity.class,
                     tag -> tag.putBoolean("Available", false));
             scene.idle(35);
@@ -118,8 +127,8 @@ public final class Scenes {
                        String title, String start, String end, String capacity,
                        String first, String second) {
         helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (scene, util) -> {
-            Selection machine = util.select.fromTo(2, 1, 1, 2, 1, 3);
-            Selection meter = util.select.position(1, 1, 2);
+            Selection machine = util.select.fromTo(2, 1, 0, 2, 2, 4);
+            Selection meter = util.select.position(1, 2, 2);
             boolean speed = gauge == Gauge.PRECISION_TACHOMETER;
             scene.title(gauge.path, title);
             scene.configureBasePlate(0, 0, 5);
@@ -128,16 +137,16 @@ public final class Scenes {
             scene.world.showSection(machine, Direction.DOWN);
             scene.world.setKineticSpeed(machine, 64);
             scene.idle(15);
-            scene.overlay.showText(70).text(first).pointAt(util.vector.topOf(2, 1, 2));
+            scene.overlay.showText(70).text(first).pointAt(util.vector.topOf(2, 2, 2));
             scene.idle(35);
             scene.world.showSection(meter, Direction.EAST);
             reading(scene, meter, start, capacity);
             scene.idle(45);
-            scene.overlay.showText(90).text(second).pointAt(util.vector.topOf(1, 1, 2));
+            scene.overlay.showText(90).text(second).pointAt(util.vector.topOf(1, 2, 2));
             scene.idle(26);
             if (speed) {
                 scene.world.setKineticSpeed(machine, -128);
-                scene.effects.rotationDirectionIndicator(util.grid.at(2, 1, 1));
+                scene.effects.rotationDirectionIndicator(util.grid.at(2, 2, 1));
             } else if (gauge == Gauge.MACHINE_UPTIME_METER) {
                 scene.world.setKineticSpeed(machine, 0);
                 for (int seconds = 1; seconds < 5; seconds++) {
@@ -152,9 +161,9 @@ public final class Scenes {
                 scene.idle(10);
                 scene.world.modifyEntity(wheat, Entity::remove);
                 scene.idle(15);
-                scene.effects.indicateSuccess(util.grid.at(2, 1, 2));
+                scene.effects.indicateSuccess(util.grid.at(2, 2, 2));
             } else if (gauge == Gauge.STRESS_LOAD_GAUGE) {
-                scene.world.modifyBlock(util.grid.at(1, 1, 2),
+                scene.world.modifyBlock(util.grid.at(1, 2, 2),
                         state -> state.setValue(ProbeBlock.POWERED, true), false);
             }
             reading(scene, meter, end, capacity);

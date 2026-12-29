@@ -39,7 +39,6 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 final class IndustrialFixtures {
     static void displayLink(GameTestHelper helper) {
@@ -173,18 +172,36 @@ final class IndustrialFixtures {
         });
     }
 
-    static void portableCargo(GameTestHelper helper, Consumer<PortableItemInterfaceBlockEntity> transfer) {
+    static ProbeBlockEntity mount(GameTestHelper helper, BlockPos host, Direction face, Gauge gauge) {
+        var level = helper.getLevel();
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.tryParse(Gauge.ID + ":" + gauge.path));
+        var pos = host.relative(face);
+        // The template only supplies a floor. At low test origins untouched
+        // cells can still contain terrain. Never replace part of the rig.
+        helper.assertTrue(!GaugeMount.reserved(level, host, face) && level.getBlockEntity(pos) == null,
+                "Occupied service position for " + gauge);
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var state = block.getStateForPlacement(new DirectionalPlaceContext(level, pos,
+                face.getOpposite(), new ItemStack(block), face));
+        helper.assertTrue(state != null, "Placement rejected for " + gauge);
+        level.setBlockAndUpdate(pos, state);
+        return (ProbeBlockEntity) level.getBlockEntity(pos);
+    }
+
+    static void portableCargo(GameTestHelper helper, BiConsumer<PortableItemInterfaceBlockEntity, Integer> transfer) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 1, 2));
         var assembler = pos.east();
-        level.setBlockAndUpdate(pos, AllBlocks.PORTABLE_STORAGE_INTERFACE.getDefaultState());
+        level.setBlockAndUpdate(pos, AllBlocks.PORTABLE_STORAGE_INTERFACE.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.EAST));
+        var meter = mount(helper, pos, Direction.NORTH, Gauge.RAILWAY_CARGO_METER);
         level.setBlockAndUpdate(assembler.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(assembler, AllBlocks.CART_ASSEMBLER.getDefaultState());
         level.setBlockAndUpdate(assembler.above(), Blocks.BARREL.defaultBlockState());
         var port = (PortableItemInterfaceBlockEntity) level.getBlockEntity(pos);
         helper.runAfterDelay(5, () -> Gauge.RAILWAY_CARGO_METER.sample(level, port));
+        var cart = new MountedContraption();
         helper.runAfterDelay(30, () -> {
-            var cart = new MountedContraption();
             try {
                 helper.assertTrue(cart.assemble(level, assembler), "Failed to mount barrel");
             } catch (AssemblyException failure) {
@@ -196,16 +213,31 @@ final class IndustrialFixtures {
         });
         helper.runAfterDelay(36, () -> {
             helper.assertTrue(port.canTransfer(), "Cargo interface did not connect");
-            transfer.accept(port);
+            transfer.accept(port, 0);
         });
         helper.runAfterDelay(40, () -> {
             var reading = Gauge.RAILWAY_CARGO_METER.sample(level, port);
             helper.assertTrue(reading.available() && reading.value().intValueExact() == 2,
                     "Expected exactly one insertion and one extraction " + reading);
         });
+        helper.runAfterDelay(49, () -> {
+            helper.assertTrue(meter.reading().available() && meter.reading().value().intValueExact() == 2,
+                    "Panel missed first docking");
+            port.keepAlive = 1;
+        });
         helper.runAfterDelay(65, () -> {
             var reading = Gauge.RAILWAY_CARGO_METER.sample(level, port);
             helper.assertTrue(reading.available() && reading.value().signum() == 0, "Old cargo operations remained");
+            helper.assertTrue(!port.canTransfer(), "Interface never released first docking");
+            port.startTransferringTo(cart, 1);
+        });
+        helper.runAfterDelay(72, () -> {
+            helper.assertTrue(port.canTransfer(), "Second docking failed");
+            transfer.accept(port, 5);
+        });
+        helper.runAfterDelay(86, () -> {
+            helper.assertTrue(meter.reading().available() && meter.reading().value().intValueExact() == 2,
+                    "Panel missed second docking");
             helper.succeed();
         });
     }
@@ -287,6 +319,9 @@ final class IndustrialFixtures {
         level.setBlockAndUpdate(boardPos.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(boardPos, AllBlocks.FACTORY_GAUGE.getDefaultState()
                 .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR));
+        helper.assertTrue(GaugeMount.reserved(level, boardPos, Direction.UP), "Panel slots unprotected");
+        mount(helper, boardPos, Direction.WEST, Gauge.FACTORY_STATUS_GAUGE);
+        mount(helper, boardPos, Direction.EAST, Gauge.STOCK_LINK_INDICATOR);
         var board = (FactoryPanelBlockEntity) level.getBlockEntity(boardPos);
         var link = (PackagerLinkBlockEntity) level.getBlockEntity(packager.above());
         var barrel = (BarrelBlockEntity) level.getBlockEntity(packager.west());

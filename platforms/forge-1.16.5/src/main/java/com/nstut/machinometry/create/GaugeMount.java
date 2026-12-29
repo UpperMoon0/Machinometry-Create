@@ -2,6 +2,8 @@ package com.nstut.machinometry.create;
 
 import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.Provider;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.base.IRotate;
 import com.simibubi.create.content.contraptions.relays.belt.BeltBlock;
 import com.simibubi.create.content.contraptions.relays.belt.BeltPart;
 import com.simibubi.create.content.contraptions.relays.belt.BeltSlope;
@@ -47,7 +49,11 @@ final class GaugeMount extends ProbeBlock {
             case MACHINE_UPTIME_METER:
                 return new GaugeMount(gauge, provider, interval);
             default:
-                return new ProbeBlock(gauge.instrument, provider, interval);
+                return new ProbeBlock(gauge.instrument, provider, interval) {
+                    @Override public BlockState getStateForPlacement(BlockItemUseContext context) {
+                        return reserved(context) ? null : super.getStateForPlacement(context);
+                    }
+                };
         }
     }
 
@@ -74,17 +80,31 @@ final class GaugeMount extends ProbeBlock {
         return ShaftBlock.isShaft(state) ? state.getValue(BlockStateProperties.AXIS) : null;
     }
 
+    private static boolean reserved(BlockItemUseContext context) {
+        Direction side = context.getClickedFace();
+        return reserved(context.getLevel(), context.getClickedPos().relative(side.getOpposite()), side);
+    }
+
+    // Protect working faces even for flat panels, which have no collar geometry.
+    static boolean reserved(World level, BlockPos target, Direction side) {
+        if (!level.hasChunkAt(target)) return true;
+        BlockState state = level.getBlockState(target);
+        if (state.getBlock() instanceof IRotate && ((IRotate) state.getBlock()).hasShaftTowards(level, target, state, side))
+            return true;
+        if (state.getBlock() instanceof BeltBlock)
+            return side.getAxis() == Direction.Axis.Y || side.getAxis() == state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis();
+        if (AllBlocks.MECHANICAL_PUMP.has(state)) return side.getAxis() == state.getValue(BlockStateProperties.FACING).getAxis();
+        if (AllBlocks.MECHANICAL_PRESS.has(state) || AllBlocks.MECHANICAL_MIXER.has(state)) return side == Direction.DOWN;
+        if (AllBlocks.MILLSTONE.has(state)) return side == Direction.UP;
+        if (AllBlocks.PORTABLE_STORAGE_INTERFACE.has(state)) return side == state.getValue(BlockStateProperties.FACING);
+        return PipeMount.axis(state) == side.getAxis();
+    }
+
     @Override public BlockState getStateForPlacement(BlockItemUseContext context) {
+        if (reserved(context)) return null;
         BlockState state = super.getStateForPlacement(context);
         BlockPos target = context.getClickedPos().relative(context.getClickedFace().getOpposite());
-        World level = context.getLevel();
-        if (!level.hasChunkAt(target)) return null;
-        Direction.Axis axis = axis(level.getBlockState(target));
-        // Reject end caps. The player can attach to any radial face, including up/down.
-        if (axis == context.getClickedFace().getAxis()) return null;
-        if (gauge == Gauge.BELT_THROUGHPUT_METER && level.getBlockState(target).getBlock() instanceof BeltBlock
-                && context.getClickedFace().getAxis() == Direction.Axis.Y) return null;
-        return mount(state, axis, level, target);
+        return mount(state, axis(context.getLevel().getBlockState(target)), context.getLevel(), target);
     }
 
     private BlockState mount(BlockState state, Direction.Axis axis, IWorld level, BlockPos target) {
@@ -92,6 +112,7 @@ final class GaugeMount extends ProbeBlock {
         if (axis == null || axis == face.getAxis()
                 || (gauge == Gauge.BELT_THROUGHPUT_METER && face.getAxis() == Direction.Axis.Y))
             return state.setValue(CLAMP, Clamp.NONE);
+        if (OffsetCheck.bound(level.getBlockEntity(target.relative(face)))) return state.setValue(CLAMP, Clamp.NONE);
         // Multiple instruments can share a pickup, but only one renders the physical collar.
         for (Direction side : Direction.values()) {
             if (side == face || side.getAxis() == axis) continue;
@@ -128,6 +149,10 @@ final class GaugeMount extends ProbeBlock {
     @Override public void onRemove(BlockState state, World level, BlockPos pos, BlockState replacement, boolean moving) {
         super.onRemove(state, level, pos, replacement, moving);
         if (level.isClientSide || replacement.getBlock() == this || state.getValue(CLAMP) == Clamp.NONE) return;
+        refitPeers(level, pos, state);
+    }
+
+    private void refitPeers(World level, BlockPos pos, BlockState state) {
         BlockPos target = pos.relative(state.getValue(FACING).getOpposite());
         for (Direction side : Direction.values()) {
             BlockPos other = target.relative(side);
@@ -152,8 +177,14 @@ final class GaugeMount extends ProbeBlock {
 
     private void refit(BlockState state, ServerWorld level, BlockPos pos) {
         BlockPos target = pos.relative(state.getValue(FACING).getOpposite());
-        if (!level.hasChunkAt(target)) return;
-        BlockState updated = mount(state, axis(level.getBlockState(target)), level, target);
-        if (updated != state) level.setBlockAndUpdate(pos, updated);
+        // Unbinding or moving the pickup can release a collar for another panel.
+        boolean offset = OffsetCheck.bound(level.getBlockEntity(pos));
+        if (!offset && !level.hasChunkAt(target)) return;
+        BlockState updated = offset
+                ? state.setValue(CLAMP, Clamp.NONE) : mount(state, axis(level.getBlockState(target)), level, target);
+        if (updated != state) {
+            level.setBlockAndUpdate(pos, updated);
+            if (updated.getValue(CLAMP) == Clamp.NONE) refitPeers(level, pos, state);
+        }
     }
 }

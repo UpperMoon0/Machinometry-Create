@@ -104,6 +104,14 @@ Keep the inlet and outlet open. The flow meter follows the intake path through u
 
 Forge and NeoForge display millibuckets. Fabric uses droplets, with 81 droplets per millibucket. Create simulates boiler levels rather than a physical temperature. Create Fabric build 1744 can add attempted water inserts to the boiler’s native supply score even if a transaction is cancelled. Use the score to assess the boiler’s operating limits. For verified fluid transfers, put a Machinometry Fluid Flow Meter in the fluid route.
 
+## Keep moving parts and controls clear
+
+Use a spare flank of a machine. Keep the area below a press or mixer, the top of the millstone and the belt loading path open. Leave the engine-to-shaft gap clear. A boiler wall is a good alternative to mounting directly on an engine.
+
+For a Factory Gauge, choose an edge so every slot stays clickable. Keep the Packager rear against its inventory and leave its working front open. A stationary Portable Storage Interface needs a clear docking gap. In alarm settings, deselect the output side facing the machine to prevent unwanted packaging or an interrupted transfer.
+
+If every side is in use, choose a separate panel within eight blocks. With a foundation that supports offset mounting, crouch-use the Gauge Configurator on the machine, then use it normally on the panel within 30 seconds.
+
 ## Troubleshooting
 
 - A missing needle means the reading is unavailable. Check orientation, chunk loading, machine type and network membership.

@@ -33,6 +33,27 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Gauge.ID)
 @PrefixGameTestTemplate(false)
 public final class KineticGameTests {
+    @GameTest(template = "workbench", timeoutTicks = 40)
+    public static void serviceFaces(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var target = helper.absolutePos(new BlockPos(2, 2, 2));
+        for (var block : java.util.List.of(AllBlocks.CREATIVE_MOTOR, AllBlocks.MECHANICAL_PUMP,
+                AllBlocks.PACKAGER, AllBlocks.PORTABLE_STORAGE_INTERFACE)) {
+            level.setBlockAndUpdate(target, block.getDefaultState().setValue(BlockStateProperties.FACING, Direction.EAST));
+            helper.assertTrue(GaugeMount.reserved(level, target, Direction.EAST), "Working face open on " + block);
+            helper.assertTrue(!GaugeMount.reserved(level, target, Direction.NORTH), "Side mount blocked on " + block);
+            if (block.get() == AllBlocks.PACKAGER.get() || block.get() == AllBlocks.MECHANICAL_PUMP.get())
+                helper.assertTrue(GaugeMount.reserved(level, target, Direction.WEST), "Rear port open on " + block);
+        }
+        level.setBlockAndUpdate(target, AllBlocks.MECHANICAL_PRESS.getDefaultState());
+        helper.assertTrue(GaugeMount.reserved(level, target, Direction.DOWN), "Press stroke blocked");
+        level.setBlockAndUpdate(target, AllBlocks.MECHANICAL_MIXER.getDefaultState());
+        helper.assertTrue(GaugeMount.reserved(level, target, Direction.DOWN), "Mixer clearance blocked");
+        level.setBlockAndUpdate(target, AllBlocks.MILLSTONE.getDefaultState());
+        helper.assertTrue(GaugeMount.reserved(level, target, Direction.UP), "Millstone feed blocked");
+        helper.succeed();
+    }
+
     @GameTest(template = "workbench", timeoutTicks = 80)
     public static void displayLink(GameTestHelper helper) {
         IndustrialFixtures.displayLink(helper);
@@ -91,17 +112,17 @@ public final class KineticGameTests {
 
     @GameTest(template = "workbench", timeoutTicks = 100)
     public static void portableCargo(GameTestHelper helper) {
-        IndustrialFixtures.portableCargo(helper, port -> {
+        IndustrialFixtures.portableCargo(helper, (port, retained) -> {
             var cargo = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, port.getBlockPos(), null);
             helper.assertTrue(cargo != null && cargo.getSlots() > 0, "Missing mounted storage");
             var stack = new ItemStack(Items.IRON_INGOT, 9);
             helper.assertTrue(cargo.insertItem(0, stack.copy(), true).isEmpty()
-                    && cargo.getStackInSlot(0).isEmpty(), "Insert simulation changed cargo");
+                    && cargo.getStackInSlot(0).getCount() == retained, "Insert simulation changed cargo");
             helper.assertTrue(cargo.insertItem(0, stack, false).isEmpty(), "Cargo insert failed");
             helper.assertTrue(cargo.insertItem(0, new ItemStack(Items.GOLD_INGOT), false).getCount() == 1,
                     "Incompatible cargo was accepted");
             helper.assertTrue(cargo.extractItem(0, 9, true).getCount() == 9
-                    && cargo.extractItem(0, 4, false).getCount() == 4 && cargo.getStackInSlot(0).getCount() == 5,
+                    && cargo.extractItem(0, 4, false).getCount() == 4 && cargo.getStackInSlot(0).getCount() == retained + 5,
                     "Unexpected cargo extraction");
         });
     }
@@ -253,6 +274,7 @@ public final class KineticGameTests {
         level.setBlockAndUpdate(pos.west(), Blocks.BARREL.defaultBlockState());
         level.setBlockAndUpdate(pos, AllBlocks.PACKAGER.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.EAST));
+        IndustrialFixtures.mount(helper, pos, Direction.NORTH, Gauge.PACKAGE_LOGISTICS_METER);
         var packager = (PackagerBlockEntity) level.getBlockEntity(pos);
         var barrel = (BarrelBlockEntity) level.getBlockEntity(pos.west());
         barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 7));

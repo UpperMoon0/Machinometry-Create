@@ -77,3 +77,4 @@ publishing.publications.mavenJava.pom.withXml {
 }
 tasks.withType(GenerateModuleMetadata).configureEach { enabled = false }
 compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/HousingModels.java') }
+compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/OffsetCheck.java') }

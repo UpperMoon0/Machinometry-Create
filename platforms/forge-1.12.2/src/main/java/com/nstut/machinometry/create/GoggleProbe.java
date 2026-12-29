@@ -1,6 +1,10 @@
 package com.nstut.machinometry.create;
 
+import com.melonstudios.createapi.kinetic.IKineticTileEntity;
 import com.melonstudios.createlegacy.block.IGoggleInfo;
+import com.melonstudios.createlegacy.block.kinetic.BlockMillstone;
+import com.melonstudios.createlegacy.block.kinetic.BlockPress;
+import com.melonstudios.createlegacy.util.EnumKineticConnectionType;
 import com.melonstudios.createlegacy.block.kinetic.BlockBeltLegacy;
 import com.nstut.machinometry.api.Instrument;
 import com.nstut.machinometry.api.ProbeBlock;
@@ -14,23 +18,22 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 class GoggleProbe extends ProbeBlock implements IGoggleInfo {
-    private final boolean beltMeter;
-
     GoggleProbe(Instrument instrument, Provider provider, int interval) {
         super(instrument, provider, interval);
-        beltMeter = instrument.id().equals(Dial.MOD + ":" + Dial.BELT_THROUGHPUT_METER.path());
     }
 
     @Override public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
-        if (beltMeter) {
-            BlockPos target = pos.offset(side.getOpposite());
-            if (!world.isBlockLoaded(target)) return false;
-            IBlockState state = world.getBlockState(target);
-            // Create Legacy has full-width rails. Dock to one side without occupying the cargo lane.
-            if (state.getBlock() instanceof BlockBeltLegacy
-                    && (side.getAxis() == EnumFacing.Axis.Y || side.getAxis() == state.getValue(BlockBeltLegacy.AXIS)))
-                return false;
-        }
+        BlockPos target = pos.offset(side.getOpposite());
+        if (!world.isBlockLoaded(target)) return false;
+        IBlockState state = world.getBlockState(target);
+        if (state.getBlock() instanceof BlockPress && side == EnumFacing.DOWN) return false;
+        if (state.getBlock() instanceof BlockMillstone && side == EnumFacing.UP) return false;
+        if (state.getBlock() instanceof BlockBeltLegacy
+                && (side.getAxis() == EnumFacing.Axis.Y || side.getAxis() == state.getValue(BlockBeltLegacy.AXIS)))
+            return false;
+        TileEntity tile = world.getTileEntity(target);
+        if (tile instanceof IKineticTileEntity
+                && ((IKineticTileEntity) tile).getConnectionType(side) == EnumKineticConnectionType.SHAFT) return false;
         return super.canPlaceBlockOnSide(world, pos, side);
     }
 

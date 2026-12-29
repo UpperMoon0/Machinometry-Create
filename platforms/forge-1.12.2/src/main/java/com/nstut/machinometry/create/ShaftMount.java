@@ -44,6 +44,7 @@ final class ShaftMount extends GoggleProbe {
     }
 
     @Override public IBlockState getActualState(IBlockState state, IBlockAccess level, BlockPos pos) {
+        if (OffsetCheck.bound(level.getTileEntity(pos))) return state;
         EnumFacing face = state.getValue(FACING);
         BlockPos target = pos.offset(face.getOpposite());
         EnumFacing.Axis axis = shaft(level, target);
@@ -55,7 +56,7 @@ final class ShaftMount extends GoggleProbe {
             BlockPos other = target.offset(side);
             if (level instanceof World && !((World) level).isBlockLoaded(other)) continue;
             IBlockState peer = level.getBlockState(other);
-            if (peer.getBlock() instanceof ShaftMount && peer.getValue(FACING) == side) return state;
+            if (peer.getBlock() instanceof ShaftMount && peer.getValue(FACING) == side && !OffsetCheck.bound(level.getTileEntity(other))) return state;
         }
         return state.withProperty(CLAMP, Clamp.valueOf(axis.name()));
     }

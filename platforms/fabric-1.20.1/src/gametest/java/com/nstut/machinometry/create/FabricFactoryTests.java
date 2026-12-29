@@ -47,15 +47,14 @@ public final class FabricFactoryTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void portableCargo(GameTestHelper helper) {
-        IndustrialFixtures.portableCargo(helper, port -> {
+        IndustrialFixtures.portableCargo(helper, (port, retained) -> {
             var cargo = port.getItemStorage(null);
             var iron = ItemVariant.of(Items.IRON_INGOT);
             try (var tx = Transaction.openOuter()) {
                 helper.assertTrue(cargo.insert(iron, 9, tx) == 9, "Cargo preview failed");
             }
             try (var tx = Transaction.openOuter()) {
-                helper.assertTrue(cargo.extract(iron, 1, tx) == 0, "Aborted cargo persisted");
-                tx.commit();
+                helper.assertTrue(cargo.extract(iron, 64, tx) == retained, "Aborted insert changed cargo");
             }
             try (var tx = Transaction.openOuter()) {
                 long inserted = cargo.insert(iron, 9, tx);

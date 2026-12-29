@@ -20,7 +20,7 @@
     "Overloaded (1) or within capacity (0)."
   ],
   "generator_output_meter": [
-    "Mount on the generator housing.",
+    "Use a free side of the generator. Leave its drive shaft clear.",
     "Stress capacity supplied by this generator."
   ],
   "network_activity_gauge": [
@@ -32,11 +32,11 @@
     "Items crossing either way in the last 20 ticks."
   ],
   "press_cycle_gauge": [
-    "Mount against a Mechanical Press.",
+    "Mount beside the Mechanical Press. Keep the stroke below clear.",
     "Current stroke of this press."
   ],
   "mechanical_processing_meter": [
-    "Mount on a press or millstone.",
+    "Keep the press stroke or millstone feed clear. Use a free side.",
     "Cycles completed here in the last 20 ticks."
   ],
   "pump_pressure_gauge": [
@@ -52,7 +52,7 @@
     "Peak water supply to this boiler per tick."
   ],
   "boiler_heat_gauge": [
-    "Attach to a boiler tank above burners.",
+    "Use a boiler wall, clear of burners below and pipe connections.",
     "Heat supplied to this boiler."
   ],
   "boiler_level_gauge": [
@@ -60,23 +60,23 @@
     "Effective level after water, heat and size limits."
   ],
   "engine_efficiency_meter": [
-    "Mount on the boiler feeding the engine.",
+    "Use a boiler wall. Keep the engine and shaft aligned with a clear gap.",
     "Efficiency per engine on this boiler."
   ],
   "factory_status_gauge": [
-    "Attach to a Factory Gauge with active panels.",
+    "Use an edge of the Factory Gauge. Keep the panel slots accessible.",
     "Satisfied panels on this Factory Gauge."
   ],
   "stock_link_indicator": [
-    "Attach to a Factory Gauge.",
+    "Mount at the edge of a Factory Gauge, clear of the panel slots.",
     "Panels waiting for stock links on this gauge."
   ],
   "package_logistics_meter": [
-    "Mount against a Packager.",
+    "Use a Packager flank. Leave the rear inventory and front clear.",
     "Packages completed here in the last 20 ticks."
   ],
   "railway_cargo_meter": [
-    "Mount on the stationary storage interface.",
+    "Use a side of the stationary interface. Leave the docking gap open.",
     "Successful transfers here in the last 20 ticks."
   ],
   "machine_uptime_meter": [

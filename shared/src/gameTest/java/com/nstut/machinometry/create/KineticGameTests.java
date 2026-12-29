@@ -189,17 +189,42 @@ public final class KineticGameTests {
             helper.assertTrue(gaugeEntity.reading().value().intValueExact() == -32, "Reversal missed");
             helper.assertTrue(((KineticBlockEntity) level.getBlockEntity(shaft.east())).getSpeed() == -32,
                     "Press missed the reversed shaft speed");
-            level.removeBlock(probe, false);
+            if (Boolean.getBoolean("machinometry.testOffsets")) {
+                // Retarget a mounted probe to an independent idle shaft without
+                // physically removing the first pickup or interrupting the press.
+                var idle = shaft.south(2);
+                level.setBlockAndUpdate(idle, AllBlocks.SHAFT.getDefaultState()
+                        .setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+                try {
+                    var bind = ProbeBlockEntity.class.getMethod("bind", BlockPos.class, Direction.class);
+                    helper.assertTrue((boolean) bind.invoke(gaugeEntity, idle, Direction.NORTH),
+                            "Offset tachometer rejected the second shaft");
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Expected offset-capable Machinometry", failure);
+                }
+            } else {
+                level.removeBlock(probe, false);
+            }
         });
-        helper.runAfterDelay(65, () -> {
+        helper.runAfterDelay(75, () -> {
+            if (Boolean.getBoolean("machinometry.testOffsets")) {
+                var linked = (ProbeBlockEntity) level.getBlockEntity(probe);
+                helper.assertTrue(level.getBlockState(probe).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.NONE,
+                        "Retargeted dial still claims a local bearing");
+                helper.assertTrue(linked.reading().available() && linked.reading().value().signum() == 0,
+                        "Retargeted dial did not report the idle shaft");
+                var local = (ProbeBlockEntity) level.getBlockEntity(upper);
+                helper.assertTrue(local.reading().available() && local.reading().value().intValueExact() == -32,
+                        "Top dial changed networks with the offset dial");
+            }
             helper.assertTrue(level.getBlockState(upper).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.X,
                     "Top dial did not inherit the bearing");
             helper.assertTrue(level.getBlockEntity(shaft) == relay &&
                     ((KineticBlockEntity) level.getBlockEntity(shaft.east())).getSpeed() == -32,
-                    "Removing the dial broke the drive");
+                    "Releasing the collar broke the drive");
             level.setBlockAndUpdate(shaft, Blocks.STONE.defaultBlockState());
         });
-        helper.runAfterDelay(85, () -> {
+        helper.runAfterDelay(95, () -> {
             var gaugeEntity = (ProbeBlockEntity) level.getBlockEntity(upper);
             helper.assertTrue(level.getBlockState(upper).getValue(GaugeMount.CLAMP) == GaugeMount.Clamp.NONE,
                     "Bearing leaked onto replacement block");

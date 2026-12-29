@@ -35,7 +35,10 @@ minecraft.runs.configureEach {
     property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 }
 minecraft.runs {
-    gameTestServer { property 'forge.enabledGameTestNamespaces', 'machinometry_create' }
+    gameTestServer {
+        property 'forge.enabledGameTestNamespaces', 'machinometry_create'
+        property 'machinometry.testOffsets', providers.gradleProperty('offsetTests').isPresent().toString()
+    }
 }
 
 // These tests only differ in the fluid API package and resource ID constructor.

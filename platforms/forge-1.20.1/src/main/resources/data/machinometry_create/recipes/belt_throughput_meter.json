@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" B ","GCG"," E "],"key":{"B":{"item":"create:brass_sheet"},"G":{"item":"minecraft:glass_pane"},"C":{"item":"create:belt_connector"},"E":{"item":"create:electron_tube"}},"result":{"item":"machinometry_create:belt_throughput_meter","count":1}}

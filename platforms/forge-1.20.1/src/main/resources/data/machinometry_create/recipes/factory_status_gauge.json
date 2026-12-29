@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" B ","GCG"," E "],"key":{"B":{"item":"create:brass_sheet"},"G":{"item":"minecraft:glass_pane"},"C":{"item":"create:factory_gauge"},"E":{"item":"create:electron_tube"}},"result":{"item":"machinometry_create:factory_status_gauge","count":1}}

@@ -1,0 +1,36 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="machinometry_create"
+version="0.0.1"
+displayName="Machinometry: Create"
+logoFile="assets/machinometry_create/logo.png"
+authors="NsTut"
+description="Industrial gauges for Create machinery, boilers and logistics."
+[[mixins]]
+config="machinometry_create.mixins.json"
+[[dependencies.machinometry_create]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.240,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="machinometry"
+type="required"
+versionRange="[0.1.0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.machinometry_create]]
+modId="create"
+type="required"
+versionRange="[6.0.10,)"
+ordering="AFTER"
+side="BOTH"

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "machinometry_create",
+  "version": "${version}",
+  "name": "Machinometry: Create",
+  "icon": "assets/machinometry_create/logo.png",
+  "description": "Industrial gauges for Create machinery, boilers and logistics.",
+  "authors": ["NsTut"],
+  "license": "MIT",
+  "entrypoints": {
+    "main": ["com.nstut.machinometry.create.MachinometryCreate"],
+    "client": ["com.nstut.machinometry.create.Scenes::register"]
+  },
+  "mixins": ["machinometry_create.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "fabric-api": ">=0.92.6",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "machinometry": ">=0.1.0",
+    "create": ">=6.0.8.1"
+  }
+}

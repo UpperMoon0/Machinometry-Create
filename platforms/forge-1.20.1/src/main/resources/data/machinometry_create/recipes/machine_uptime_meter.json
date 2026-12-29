@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" B ","GCG"," E "],"key":{"B":{"item":"create:brass_sheet"},"G":{"item":"minecraft:glass_pane"},"C":{"item":"create:precision_mechanism"},"E":{"item":"create:electron_tube"}},"result":{"item":"machinometry_create:machine_uptime_meter","count":1}}

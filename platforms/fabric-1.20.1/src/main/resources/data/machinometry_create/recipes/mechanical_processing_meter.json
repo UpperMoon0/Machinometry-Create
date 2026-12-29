@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" B ","GCG"," E "],"key":{"B":{"item":"create:brass_sheet"},"G":{"item":"minecraft:glass_pane"},"C":{"item":"create:depot"},"E":{"item":"create:electron_tube"}},"result":{"item":"machinometry_create:mechanical_processing_meter","count":1}}

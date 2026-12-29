@@ -1,0 +1,9 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.nstut.machinometry.create.mixin",
+    "compatibilityLevel": "JAVA_8",
+    "mixins": ["KineticSnapshot", "NetworkIndex", "BeltCrossing", "Press", "Millstone", "Mixer", "FluidDelivery", "PipeSource", "ItemCargo"],
+    "client": ["Goggles"],
+    "injectors": { "defaultRequire": 1 }
+}

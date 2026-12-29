@@ -1,0 +1,139 @@
+buildscript {
+    repositories { maven { url='https://maven.minecraftforge.net/' }; mavenCentral() }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197' }
+}
+apply plugin:'net.minecraftforge.gradle'
+apply plugin:'java-library'
+apply plugin:'maven-publish'
+group = 'com.nstut'
+version = '0.0.1'
+archivesBaseName = 'machinometry-create-forge-1.12.2'
+sourceCompatibility = targetCompatibility = '1.8'
+compileJava.options.incremental = false
+sourceSets.main.java.srcDir '../../shared/src/window/java'
+repositories { mavenCentral() }
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+    runs {
+        all { property "fml.coreMods.load", "com.nstut.machinometry.create.core.LoadingPlugin" }
+        client { forceExit false; workingDirectory project.file('run') }
+        server { forceExit false; workingDirectory project.file('run'); args 'nogui' }
+    }
+}
+dependencies { minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864' }
+
+repositories {
+    if (project.hasProperty('machinometryRepository')) {
+        maven { url = project.property('machinometryRepository') }
+    } else {
+        mavenLocal()
+        maven { url = 'https://nstut.cloud/maven' }
+    }
+    maven { url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+dependencies {
+    implementation fg.deobf("com.nstut:machinometry-forge-1.12.2:${findProperty('machinometryVersion') ?: '0.1.0'}")
+    implementation fg.deobf('maven.modrinth:create-legacy:FLd6AfVl')
+    implementation fg.deobf('curse.maven:melonlib-1027035:6110523')
+    runtimeOnly fg.deobf('curse.maven:mysticallib-277064:3483816')
+    runtimeOnly fg.deobf('curse.maven:ctm-267602:2915363')
+    testImplementation 'junit:junit:4.13.2'
+}
+jar { from '../../LICENSE' }
+def dials = fileTree('src/main/resources/assets/machinometry_create/recipes').files.collect { it.name - '.json' }
+def instrumentAssets = fileTree('../../shared/src/main/resources')
+instrumentAssets.include 'assets/machinometry_create/models/block/shaft_clamp*.json'
+instrumentAssets.include 'assets/machinometry_create/textures/**', 'assets/machinometry_create/logo.png'
+dials.each { meter ->
+    instrumentAssets.include "assets/machinometry_create/models/item/${meter}.json"
+    instrumentAssets.include "assets/machinometry_create/models/block/${meter}.json"
+}
+processResources { from instrumentAssets }
+jar.finalizedBy 'reobfJar'
+publishing {
+    publications {
+        mod(MavenPublication) {
+            artifactId = archivesBaseName
+            artifact tasks.jar
+        }
+    }
+}
+tasks.withType(PublishToMavenLocal).configureEach { dependsOn 'reobfJar' }
+tasks.withType(PublishToMavenRepository).configureEach { dependsOn 'reobfJar' }
+
+
+if (project.hasProperty('smoke')) {
+    sourceSets.main.java.srcDir 'src/smoke/java'
+    minecraft.runs {
+        client {
+            workingDirectory project.file('build/smoke')
+            property 'machinometry_create.smoke', 'true'
+        }
+    }
+}
+// MCP's 1.12.2 merge tool contributes a Side enum with BUKKIT. The pinned Forge
+// runtime creates network maps only for CLIENT and SERVER. Use Forge's own enum
+// on development runs only. Neither the shared Gradle cache nor the mod JAR changes.
+def runtimeSide = file("build/forge-runtime-side")
+def prepareSide = tasks.register("prepareForgeRuntimeSide", Copy) {
+    dependsOn compileJava
+    def forge = file("${gradle.gradleUserHomeDir}/caches/forge_gradle/maven_downloader/net/minecraftforge/forge/1.12.2-14.23.5.2864/forge-1.12.2-14.23.5.2864-universal.jar")
+    from { zipTree(forge) }
+    include "net/minecraftforge/fml/relauncher/Side.class"
+    into runtimeSide
+    doFirst {
+        def sha = java.security.MessageDigest.getInstance("SHA-256").digest(forge.bytes).encodeHex().toString()
+        if (sha != "ff578d670d2c720a72f8fff31ea3d6868595c7e980ecdecba3254f307ef2c2a9")
+            throw new GradleException("Unexpected Forge 2864 universal JAR")
+    }
+}
+// 1.12 FML searches the mod class directory for mcmod.info, models and recipes.
+def devMod = file("build/dev-mod")
+def assembleDev = tasks.register("assembleDevMod", Sync) {
+    dependsOn classes
+    from sourceSets.main.output
+    into devMod
+}
+tasks.withType(JavaExec).matching { it.name in ["runClient", "runServer"] }.configureEach {
+    dependsOn prepareSide, assembleDev
+    doFirst {
+        classpath = files(runtimeSide, devMod) + classpath.filter {
+            !sourceSets.main.output.files.contains(it) && !it.name.matches("asm(-[a-z]+)?-6[.].*")
+        }
+    }
+}
+
+jar { exclude '**/*Smoke*' }
+
+// Forge 1.12 discovers CTM's core plugin and access transformer from the mods
+// directory. ForgeGradle remaps bytecode but leaves the five SRG rules intact.
+// Stage the mapped runtime jar there with the same rules in stable-39 names.
+tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+    dependsOn 'createSrgToMcp'
+    doFirst {
+        def ctm = classpath.files.find { it.name.startsWith('ctm-267602-2915363') }
+        if (!ctm) throw new GradleException('CTM runtime dependency unavailable')
+        def names = [:]
+        file('build/createSrgToMcp/output.srg').eachLine { line ->
+            if (line.startsWith('FD:') || line.startsWith('MD:')) {
+                def tokens = line.tokenize()
+                names[tokens[1].tokenize('/').last()] = tokens[line.startsWith('MD:') ? 3 : 2].tokenize('/').last()
+            }
+        }
+        def cfg = file('build/dev-ctm/META-INF/ctm_at.cfg')
+        cfg.parentFile.mkdirs()
+        def original = zipTree(ctm).matching { include 'META-INF/ctm_at.cfg' }.singleFile.text
+        cfg.text = original.replaceAll(/(?:field|func)_\d+_[a-zA-Z_]+/) { name -> names[name] ?: name }
+        def target = new File(workingDir, 'mods/ctm-2915363-stable39-dev.jar')
+        target.parentFile.mkdirs()
+        ant.zip(destfile: target) {
+            zipfileset(src: ctm, excludes: 'META-INF/ctm_at.cfg')
+            fileset(dir: cfg.parentFile.parentFile)
+        }
+        classpath = classpath.filter { it != ctm }
+    }
+}
+jar { manifest { attributes 'FMLCorePlugin': 'com.nstut.machinometry.create.core.LoadingPlugin', 'FMLCorePluginContainsFMLMod': 'true' } }
+compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/HousingModels.java') }
+compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/OffsetCheck.java') }

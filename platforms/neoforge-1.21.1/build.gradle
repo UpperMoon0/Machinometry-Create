@@ -1,0 +1,50 @@
+import java.security.MessageDigest
+
+plugins {
+    id 'java'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+apply from: '../../shared/common.gradle'
+neoForge {
+    version = '21.1.240'
+    runs {
+        client { client() }
+        server { server() }
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty "neoforge.enabledGameTestNamespaces", "machinometry_create"
+            systemProperty "machinometry.testOffsets", providers.gradleProperty("offsetTests").isPresent().toString()
+        }
+    }
+    mods { machinometry_create { sourceSet sourceSets.main } }
+}
+dependencies {
+    implementation "com.nstut:machinometry-neoforge-1.21.1:${machinometryVersion}"
+    implementation('com.simibubi.create:create-1.21.1:6.0.10-280:slim') { transitive = false }
+    implementation 'net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1'
+    compileOnly 'dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.6'
+    runtimeOnly 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6'
+    implementation 'com.tterrag.registrate:Registrate:MC1.21-1.3.0+67'
+}
+sourceSets.main.java.srcDir '../../shared/src/gameTest/java'
+sourceSets.main.resources.srcDir '../../shared/src/gameTest/resources'
+sourceSets.main.java.srcDir '../../shared/src/fixtures/java'
+
+// Only the opt-in GameTest installation needs the two public companion releases.
+if (providers.gradleProperty('companionMods').isPresent()) {
+    def folder = file(providers.gradleProperty('companionMods').get())
+    def releases = [
+        'create-tiers-neoforge-1.21.1-0.4.0.jar': '9a2e59d4d58d530ee831821725558dfdd33c75edcd549d17ea9fdc544e85b74e',
+        'createhorsepower-neoforge-1.21.1-1.3.2.jar': '15b78d9c1d17a7737959a69f8a7414bcf59d9a92596b04a95b3003b32fd472ae'
+    ]
+    releases.each { name, hash ->
+        def binary = new File(folder, name)
+        if (!binary.isFile() || MessageDigest.getInstance('SHA-256')
+                .digest(binary.bytes).encodeHex().toString() != hash)
+            throw new GradleException("Expected pinned companion release ${name} in ${folder}")
+        dependencies { compileOnly files(binary); runtimeOnly files(binary) }
+    }
+    sourceSets.main.java.srcDir 'src/optional/java'
+    tasks.withType(Jar).configureEach { exclude '**/CompanionTests*' }
+}

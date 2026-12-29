@@ -81,7 +81,21 @@ enum Dial {
                 || this == BELT_THROUGHPUT_METER || this == MECHANICAL_PROCESSING_METER ? 1 : 10;
         if (this == PRECISION_TACHOMETER || this == NETWORK_ACTIVITY_GAUGE || this == MACHINE_UPTIME_METER)
             return new ShaftMount(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);
-        return new GoggleProbe(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval);
+        return new GoggleProbe(instrument, (world, pos, side) -> sample(world, world.getTileEntity(pos)), interval) {
+            public boolean acceptsTarget(WorldServer server, net.minecraft.util.math.BlockPos pos, net.minecraft.util.EnumFacing side) {
+                TileEntity tile = server.getTileEntity(pos);
+                if (!(tile instanceof IKineticTileEntity)) return false;
+                switch (Dial.this) {
+                    case BELT_THROUGHPUT_METER: return tile instanceof TileEntityBeltLegacy;
+                    case PRESS_CYCLE_GAUGE: return tile instanceof TileEntityPress;
+                    case MECHANICAL_PROCESSING_METER:
+                        return tile instanceof TileEntityPress || tile instanceof MillstoneEvents.Instrumented;
+                    case GENERATOR_OUTPUT_METER:
+                    case KINETIC_LOAD_METER: return true;
+                    default: return tile instanceof TileEntityStressometer;
+                }
+            }
+        };
     }
 
     Reading sample(WorldServer world, TileEntity tile) {

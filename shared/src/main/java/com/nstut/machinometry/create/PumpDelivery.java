@@ -56,6 +56,11 @@ public final class PumpDelivery {
         return null;
     }
 
+    static boolean accepts(ServerLevel level, BlockEntity target) {
+        FluidTransportBehaviour pipe = FluidPropagator.getPipe(level, target.getBlockPos());
+        return pipe != null && pipe.interfaces != null && pipe.interfaces.size() == 2;
+    }
+
     static Reading pressure(ServerLevel level, BlockEntity target) {
         if (!level.hasChunkAt(target.getBlockPos())) return Reading.unavailable();
         FluidTransportBehaviour pipe = FluidPropagator.getPipe(level, target.getBlockPos());

@@ -22,6 +22,10 @@ class GoggleProbe extends ProbeBlock implements IGoggleInfo {
         super(instrument, provider, interval);
     }
 
+    public boolean acceptsTarget(net.minecraft.world.WorldServer server, BlockPos target, EnumFacing side) {
+        return server.getTileEntity(target) instanceof IKineticTileEntity;
+    }
+
     @Override public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
         BlockPos target = pos.offset(side.getOpposite());
         if (!world.isBlockLoaded(target)) return false;

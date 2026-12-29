@@ -86,6 +86,22 @@ public enum Gauge {
                 || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
     }
 
+    boolean accepts(ServerWorld level, TileEntity target) {
+        switch (this) {
+            case PUMP_FLOW_METER:
+            case PUMP_PRESSURE_GAUGE:
+                return PumpDelivery.accepts(level, target);
+            case BELT_THROUGHPUT_METER: return target instanceof BeltTileEntity;
+            case PRESS_CYCLE_GAUGE: return target instanceof MechanicalPressTileEntity;
+            case MECHANICAL_PROCESSING_METER:
+                return target instanceof MechanicalPressTileEntity || target instanceof MechanicalMixerTileEntity
+                        || target instanceof MillstoneTileEntity;
+            case RAILWAY_CARGO_METER: return target instanceof PortableItemInterfaceTileEntity;
+            case FLUID_TANK_GAUGE: return target instanceof FluidTankTileEntity && !(target instanceof CreativeFluidTankTileEntity);
+            default: return target instanceof KineticTileEntity || target instanceof FurnaceEngineTileEntity;
+        }
+    }
+
     Reading sample(ServerWorld level, TileEntity target) {
         if (target == null || target.isRemoved()) return unavailable();
         if (this == PUMP_FLOW_METER) return PumpDelivery.rate(level, target);

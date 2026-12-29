@@ -101,6 +101,31 @@ public enum Gauge {
                 || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
     }
 
+    boolean accepts(ServerLevel level, BlockEntity target) {
+        switch (this) {
+            case PUMP_FLOW_METER:
+            case PUMP_PRESSURE_GAUGE:
+                return PumpDelivery.accepts(level, target);
+            case BELT_THROUGHPUT_METER: return target instanceof BeltBlockEntity;
+            case PRESS_CYCLE_GAUGE: return target instanceof MechanicalPressBlockEntity;
+            case MECHANICAL_PROCESSING_METER:
+                return target instanceof MechanicalPressBlockEntity || target instanceof MechanicalMixerBlockEntity
+                        || target instanceof MillstoneBlockEntity;
+            case RAILWAY_CARGO_METER: return target instanceof PortableItemInterfaceBlockEntity;
+            case PACKAGE_LOGISTICS_METER: return target.getClass() == PackagerBlockEntity.class;
+            case FACTORY_STATUS_GAUGE:
+            case STOCK_LINK_INDICATOR: return target instanceof FactoryPanelBlockEntity;
+            case ENGINE_EFFICIENCY_METER:
+                return target instanceof SteamEngineBlockEntity || target instanceof PoweredShaftBlockEntity
+                        || target instanceof FluidTankBlockEntity;
+            case BOILER_WATER_GAUGE:
+            case BOILER_HEAT_GAUGE:
+            case BOILER_LEVEL_GAUGE:
+            case FLUID_TANK_GAUGE: return target instanceof FluidTankBlockEntity;
+            default: return target instanceof KineticBlockEntity;
+        }
+    }
+
     Reading sample(ServerLevel level, BlockEntity target) {
         if (target == null || target.isRemoved()) return unavailable();
         return switch (this) {

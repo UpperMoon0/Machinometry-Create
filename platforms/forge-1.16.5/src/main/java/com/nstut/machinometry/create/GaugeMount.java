@@ -50,11 +50,19 @@ final class GaugeMount extends ProbeBlock {
                 return new GaugeMount(gauge, provider, interval);
             default:
                 return new ProbeBlock(gauge.instrument, provider, interval) {
+                    public boolean acceptsTarget(ServerWorld server, BlockPos target, Direction face) {
+                        return gauge.accepts(server, server.getBlockEntity(target));
+                    }
+
                     @Override public BlockState getStateForPlacement(BlockItemUseContext context) {
                         return reserved(context) ? null : super.getStateForPlacement(context);
                     }
                 };
         }
+    }
+
+    public boolean acceptsTarget(ServerWorld server, BlockPos target, Direction face) {
+        return gauge.accepts(server, server.getBlockEntity(target));
     }
 
     private GaugeMount(Gauge gauge, Provider provider, int interval) {

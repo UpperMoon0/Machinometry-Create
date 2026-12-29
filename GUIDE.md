@@ -110,7 +110,7 @@ Use a spare flank of a machine. Keep the area below a press or mixer, the top of
 
 For a Factory Gauge, choose an edge so every slot stays clickable. Keep the Packager rear against its inventory and leave its working front open. A stationary Portable Storage Interface needs a clear docking gap. In alarm settings, deselect the output side facing the machine to prevent unwanted packaging or an interrupted transfer.
 
-If every side is in use, choose a separate panel within eight blocks. With a foundation that supports offset mounting, crouch-use the Gauge Configurator on the machine, then use it normally on the panel within 30 seconds.
+If every side is in use, choose a separate panel within eight blocks. Right-click air with the Gauge Configurator and choose **Link machine**. Crouch-use the machine with the tool, then use it normally on the panel within 30 seconds.
 
 ## Troubleshooting
 

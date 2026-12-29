@@ -11,11 +11,13 @@ import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.Reading;
 import com.nstut.machinometry.create.mixin.KineticSnapshot;
 import com.nstut.machinometry.create.mixin.NetworkIndex;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.contraptions.actors.psi.PortableItemInterfaceBlockEntity;
 import com.simibubi.create.content.fluids.tank.BoilerData;
 import com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.KineticNetwork;
+import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
@@ -102,7 +104,12 @@ public enum Gauge {
     }
 
     boolean accepts(ServerLevel level, BlockEntity target) {
+        if (target == null || target.isRemoved() || target instanceof CreativeFluidTankBlockEntity) return false;
         switch (this) {
+            case GENERATOR_OUTPUT_METER:
+                // The ordinary bearing shares the windmill's generating base but only consumes rotation.
+                return target instanceof GeneratingKineticBlockEntity
+                        && !AllBlocks.MECHANICAL_BEARING.has(target.getBlockState());
             case PUMP_FLOW_METER:
             case PUMP_PRESSURE_GAUGE:
                 return PumpDelivery.accepts(level, target);

@@ -12,7 +12,9 @@ import com.nstut.machinometry.api.ProbeBlock;
 import com.nstut.machinometry.api.Reading;
 import com.nstut.machinometry.create.mixin.KineticSnapshot;
 import com.nstut.machinometry.create.mixin.NetworkIndex;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.contraptions.KineticNetwork;
+import com.simibubi.create.content.contraptions.base.GeneratingKineticTileEntity;
 import com.simibubi.create.content.contraptions.base.IRotate;
 import com.simibubi.create.content.contraptions.base.KineticTileEntity;
 import com.simibubi.create.content.contraptions.relays.belt.BeltTileEntity;
@@ -87,7 +89,12 @@ public enum Gauge {
     }
 
     boolean accepts(ServerWorld level, TileEntity target) {
+        if (target == null || target.isRemoved()) return false;
         switch (this) {
+            case GENERATOR_OUTPUT_METER:
+                // The ordinary bearing shares the windmill's generating base but only consumes rotation.
+                return target instanceof FurnaceEngineTileEntity || (target instanceof GeneratingKineticTileEntity
+                        && !AllBlocks.MECHANICAL_BEARING.has(target.getBlockState()));
             case PUMP_FLOW_METER:
             case PUMP_PRESSURE_GAUGE:
                 return PumpDelivery.accepts(level, target);

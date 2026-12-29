@@ -247,6 +247,13 @@ final class IndustrialFixtures {
         var base = helper.absolutePos(new BlockPos(0, 2, 1));
         var engine = base.east(2);
         var shaft = engine.east(2);
+        level.setBlockAndUpdate(base, AllBlocks.CREATIVE_FLUID_TANK.getDefaultState());
+        var creative = level.getBlockEntity(base);
+        for (Gauge gauge : new Gauge[]{Gauge.FLUID_TANK_GAUGE, Gauge.BOILER_WATER_GAUGE,
+                Gauge.BOILER_HEAT_GAUGE, Gauge.BOILER_LEVEL_GAUGE, Gauge.ENGINE_EFFICIENCY_METER}) {
+            helper.assertTrue(creative != null && !gauge.accepts(level, creative),
+                    "Creative tank accepted by " + gauge);
+        }
         level.setBlockAndUpdate(base.below(), Blocks.CAMPFIRE.defaultBlockState());
         for (int x = 0; x < 2; x++)
             for (int z = 0; z < 2; z++)

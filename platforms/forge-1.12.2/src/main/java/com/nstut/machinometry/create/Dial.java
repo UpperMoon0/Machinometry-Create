@@ -90,7 +90,7 @@ enum Dial {
                     case PRESS_CYCLE_GAUGE: return tile instanceof TileEntityPress;
                     case MECHANICAL_PROCESSING_METER:
                         return tile instanceof TileEntityPress || tile instanceof MillstoneEvents.Instrumented;
-                    case GENERATOR_OUTPUT_METER:
+                    case GENERATOR_OUTPUT_METER: return ((IKineticTileEntity) tile).generatedSUMarkiplier() > 0;
                     case KINETIC_LOAD_METER: return true;
                     default: return tile instanceof TileEntityStressometer;
                 }

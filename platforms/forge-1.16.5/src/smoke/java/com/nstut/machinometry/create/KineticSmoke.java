@@ -132,6 +132,13 @@ public final class KineticSmoke {
                     .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
             level.setBlockAndUpdate(engine.north(), ForgeRegistries.BLOCKS.getValue(
                     new ResourceLocation(Gauge.ID, "generator_output_meter")).defaultBlockState());
+            level.setBlockAndUpdate(shaft.west(), AllBlocks.MECHANICAL_BEARING.getDefaultState());
+            check(level.getBlockEntity(shaft.west()) != null
+                    && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(shaft.west())),
+                    "Ordinary bearing accepted as a generator");
+            level.setBlockAndUpdate(shaft.west(), AllBlocks.WINDMILL_BEARING.getDefaultState());
+            check(Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(shaft.west())),
+                    "Idle windmill bearing rejected as a generator");
             level.setBlockAndUpdate(shaft.west(), ForgeRegistries.BLOCKS.getValue(
                     new ResourceLocation("create:creative_motor")).defaultBlockState()
                     .setValue(BlockStateProperties.FACING, Direction.EAST));
@@ -150,6 +157,11 @@ public final class KineticSmoke {
                     new ResourceLocation(Gauge.ID, "mechanical_processing_meter")).defaultBlockState());
             level.setBlockAndUpdate(press.below(2), Blocks.STONE.defaultBlockState());
         } else if (age == 26) {
+            check(Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(shaft.west()))
+                    && Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(engine))
+                    && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(shaft))
+                    && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(press)),
+                    "Generator link target mismatch");
             // Create 0.3.2g reverses suction when the motor turns the other
             // way. The meshing cog reverses rotation before it reaches the pump.
             PumpTileEntity driven = (PumpTileEntity) level.getBlockEntity(pump);

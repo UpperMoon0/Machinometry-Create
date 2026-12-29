@@ -150,6 +150,13 @@ public final class KineticGameTests {
         var probe = shaft.north();
         var gauge = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(
                 Gauge.ID, Gauge.PRECISION_TACHOMETER.path));
+        level.setBlockAndUpdate(motor, AllBlocks.MECHANICAL_BEARING.getDefaultState());
+        helper.assertTrue(level.getBlockEntity(motor) != null
+                && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(motor)),
+                "Ordinary bearing accepted as a generator");
+        level.setBlockAndUpdate(motor, AllBlocks.WINDMILL_BEARING.getDefaultState());
+        helper.assertTrue(Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(motor)),
+                "Idle windmill bearing rejected as a generator");
         level.setBlockAndUpdate(motor, AllBlocks.CREATIVE_MOTOR.getDefaultState()
                 .setValue(BlockStateProperties.FACING, Direction.EAST));
         level.setBlockAndUpdate(shaft, AllBlocks.SHAFT.getDefaultState()
@@ -182,6 +189,10 @@ public final class KineticGameTests {
             helper.assertTrue(stress.value().signum() > 0 && stress.capacity().signum() > 0,
                     "Expected press demand and motor capacity");
             var source = (CreativeMotorBlockEntity) level.getBlockEntity(motor);
+            helper.assertTrue(Gauge.GENERATOR_OUTPUT_METER.accepts(level, source)
+                    && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, machine)
+                    && !Gauge.GENERATOR_OUTPUT_METER.accepts(level, level.getBlockEntity(shaft.east())),
+                    "Generator links must distinguish a source from its driven shaft and press");
             source.generatedSpeed.setValue(-32);
         });
         helper.runAfterDelay(60, () -> {

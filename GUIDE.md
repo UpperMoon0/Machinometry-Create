@@ -1,6 +1,6 @@
 # Reading the instruments
 
-In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Right-click with an empty hand to open settings. Choose the alarm threshold and which faces send power. The setting belongs to that instrument and survives a world save.
+In local mode the sensor is directly behind the face. The dial marks zero, midpoint and full scale. Gauges with a variable capacity show percentages. Fluid dials use millibuckets on Forge and NeoForge and droplets on Fabric. Half scale gives comparator strength 7, and full scale gives 15. Higher readings remain visible numerically. The default alarm trips at 100%. Right-click to open settings. Choose the alarm threshold and which faces send power. The setting belongs to that instrument and survives a world save.
 
 ## Keep the line connected
 

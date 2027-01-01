@@ -10,7 +10,7 @@ These are pre-release build candidates. Full gameplay acceptance remains open on
 | 1.16.5 | Forge 36.2.42 | 8 | 0.3.2g | [Create source](https://github.com/Creators-of-Create/Create/tree/dfe2f41b59d91bd9bbf11fb6bca7b260dc1c47fe), [Create binary](https://www.curseforge.com/minecraft/mc-mods/create/files/3536025), [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459) |
 | 1.12.2 | Forge 14.23.5.2864 | 8 | Create Legacy 0.2.0a | [Backport source](https://github.com/Siepert123/create-legacy/tree/3d154348f256dbea7706e30fd27674c19220091c), [binary](https://modrinth.com/mod/create-legacy/version/FLd6AfVl), [dependencies](platforms/forge-1.12.2/README.md) |
 
-All candidates use Machinometry 0.1.1. The Create 6 binaries were checked against the SHA-512 digests in the [official](https://api.modrinth.com/v2/project/create/version) and [Fabric](https://api.modrinth.com/v2/project/create-fabric/version) version feeds. The add-on observes the published machine state. No Create, Ponder or Flywheel assets are redistributed.
+All candidates use Machinometry 0.1.2. The Create 6 binaries were checked against the SHA-512 digests in the [official](https://api.modrinth.com/v2/project/create/version) and [Fabric](https://api.modrinth.com/v2/project/create-fabric/version) version feeds. The add-on observes the published machine state. No Create, Ponder or Flywheel assets are redistributed.
 
 ## Other targets
 

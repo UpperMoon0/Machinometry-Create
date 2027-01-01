@@ -2,9 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
-Added reversible crafting conversions. Placed instruments keep their existing IDs and alarm settings.
-
-On 1.16.5 and newer, craft Machinometry’s **Tank Gauge** and place it alone in the crafting grid to make the **Fluid Tank Gauge** for Create. Craft it alone again to return to the base gauge. This replaces the brass and electron tube recipe for this instrument. The Create version reads an ordinary tank through its controller. Active boilers and creative tanks remain excluded.
+Use the base Tank Gauge on Create tanks. Keep existing installations working. Requires Machinometry 0.1.2. Added clock diagnostics and optional diagnostic labels.
 
 ## 0.0.2
 

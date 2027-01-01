@@ -8,7 +8,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
-from mode_recipes import apply_cycles
+from mode_recipes import apply_modes
 from mounts import MOUNTS, LEGACY, PIPES, SHAFTS, parts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -233,7 +233,10 @@ def verify():
         lesson_ids = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', gauges, re.MULTILINE)}
         assert len(registered) == len(lesson_ids)
         assert {item.lower() for item in registered} == set(scenes) == lesson_ids
-        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path,' in registration
+        assert 'helper.addStoryBoard(item, gauge.path,' in registration
+        assert 'scene(helper, gauge, initial, next, scale, helper.asLocation(gauge.path))' in registration
+        assert ('ResourceLocation.tryParse("machinometry:tank_gauge")' if modern
+                else 'ResourceLocation("machinometry", "tank_gauge")') in registration
         assert 'COMPASS' not in registration
         assert 'probe.setPonderReading(example)' in registration
         for gauge, value in re.findall(r'scene\(helper, Gauge\.([A-Z_]+), [^,]+, (-?\d+)', registration):
@@ -264,7 +267,7 @@ def verify():
             dials = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
             assert len(dials) == (11 if old else 15) and dials <= names
             data = resources / ('assets' if old else 'data') / MOD
-            assert {f.stem for f in (data / 'recipes').glob('*.json') if not f.stem.startswith('cycle_')} == dials
+            assert {f.stem for f in (data / 'recipes').glob('*.json')} == dials
             keys = set()
             language = resources / 'assets' / MOD / 'lang'
             scopes = (set(line.split('=')[0] for line in (language / 'en_us.lang').read_text().splitlines())
@@ -273,7 +276,7 @@ def verify():
                 assert ('tile.' if old else 'block.') + MOD + '.' + dial + '.scope' in scopes
                 assert all(f'tooltip.{MOD}.{dial}.{field}' in scopes for field in ('mount', 'scope'))
                 recipe = load(data / f'recipes/{dial}.json')
-                assert recipe['result']['item'] == f'{MOD}:{dial}'
+                assert recipe['type'].endswith(('shaped', 'shapeless'))
                 keys.add(json.dumps(recipe['key'], sort_keys=True) if old else recipe_key(dial, recipe))
                 if old:
                     definition = load(data / f'blockstates/{dial}.json')
@@ -298,11 +301,11 @@ def verify():
         assert {'create','machinometry'}.issubset(mods)
         folder = resources / 'data' / MOD
         unlock = load(folder / ('advancement' if modern else 'advancements') / 'recipes/instruments.json')
-        assert set(unlock['rewards']['recipes']) == {MOD + ':' + name for name in names | {'cycle_tank_gauge'}}
+        assert set(unlock['rewards']['recipes']) == {MOD + ':' + name for name in names}
         keys = set()
         for name in names:
             recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))
-            assert recipe['result']['id' if modern else 'item'] == f'{MOD}:{name}'
+            assert recipe['type'].endswith(('shaped', 'shapeless'))
             signature = recipe_key(name, recipe)
             assert signature not in keys, name
             keys.add(signature)
@@ -341,4 +344,4 @@ if __name__ == '__main__':
     for artifact in sys.argv[1:]:
         verify_jar(artifact)
 
-apply_cycles()
+apply_modes()

@@ -33,7 +33,7 @@ repositories {
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
 }
 dependencies {
-    implementation fg.deobf("com.nstut:machinometry-forge-1.12.2:${findProperty('machinometryVersion') ?: '0.1.1'}")
+    implementation fg.deobf("com.nstut:machinometry-forge-1.12.2:${findProperty('machinometryVersion') ?: '0.1.2'}")
     implementation fg.deobf('maven.modrinth:create-legacy:FLd6AfVl')
     implementation fg.deobf('curse.maven:melonlib-1027035:6110523')
     runtimeOnly fg.deobf('curse.maven:mysticallib-277064:3483816')
@@ -41,7 +41,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 jar { from '../../LICENSE' }
-def dials = fileTree('src/main/resources/assets/machinometry_create/recipes').files.findAll { !it.name.startsWith('cycle_') }.collect { it.name - '.json' }
+def dials = fileTree('src/main/resources/assets/machinometry_create/recipes').files.collect { it.name - '.json' }
 def instrumentAssets = fileTree('../../shared/src/main/resources')
 instrumentAssets.include 'assets/machinometry_create/models/block/shaft_clamp*.json'
 instrumentAssets.include 'assets/machinometry_create/textures/**', 'assets/machinometry_create/logo.png'

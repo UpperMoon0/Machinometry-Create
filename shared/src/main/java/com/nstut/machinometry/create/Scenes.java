@@ -80,7 +80,14 @@ public final class Scenes implements PonderPlugin {
 
     private static void scene(PonderSceneRegistrationHelper<ResourceLocation> helper, Gauge gauge,
                               int initial, int next, int scale) {
-        helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (builder, util) -> {
+        scene(helper, gauge, initial, next, scale, helper.asLocation(gauge.path));
+        if (gauge == Gauge.FLUID_TANK_GAUGE)
+            scene(helper, gauge, initial, next, scale, ResourceLocation.tryParse("machinometry:tank_gauge"));
+    }
+
+    private static void scene(PonderSceneRegistrationHelper<ResourceLocation> helper, Gauge gauge,
+                              int initial, int next, int scale, ResourceLocation item) {
+        helper.addStoryBoard(item, gauge.path, (builder, util) -> {
             var scene = new CreateSceneBuilder(builder);
             String key = Gauge.ID + ".ponder." + gauge.path + ".";
             Reading start = Reading.of(initial, scale);

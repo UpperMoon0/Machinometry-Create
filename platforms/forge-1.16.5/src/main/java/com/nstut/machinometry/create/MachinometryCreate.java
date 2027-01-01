@@ -17,7 +17,7 @@ public final class MachinometryCreate {
         DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, Gauge.ID);
         for (Gauge gauge : Gauge.values()) {
             RegistryObject<Block> block = blocks.register(gauge.path, gauge::block);
-            items.register(gauge.path, () -> new BlockItem(block.get(), new Item.Properties().tab(ItemGroup.TAB_REDSTONE)));
+            items.register(gauge.path, () -> new BlockItem(block.get(), gauge != Gauge.FLUID_TANK_GAUGE ? new Item.Properties().tab(ItemGroup.TAB_REDSTONE) : new Item.Properties()));
         }
         blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         items.register(FMLJavaModLoadingContext.get().getModEventBus());

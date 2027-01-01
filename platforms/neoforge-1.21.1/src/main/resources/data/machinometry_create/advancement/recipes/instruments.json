@@ -40,8 +40,7 @@
       "machinometry_create:package_logistics_meter",
       "machinometry_create:railway_cargo_meter",
       "machinometry_create:machine_uptime_meter",
-      "machinometry_create:pump_flow_meter",
-      "machinometry_create:cycle_tank_gauge"
+      "machinometry_create:pump_flow_meter"
     ]
   }
 }

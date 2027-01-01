@@ -15,7 +15,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
 @Mod(modid = Dial.MOD, name = "Machinometry: Create", version = "0.0.3",
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:machinometry@[0.1.1,);required-after:create@[0.2.0a]")
+        dependencies = "required-after:machinometry@[0.1.2,);required-after:create@[0.2.0a]")
 @Mod.EventBusSubscriber(modid = Dial.MOD)
 public final class LegacyInstruments {
     private static final EnumMap<Dial, Block> DIALS = new EnumMap<>(Dial.class);

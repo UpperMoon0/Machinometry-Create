@@ -83,6 +83,8 @@ public enum Gauge {
     }
 
     ProbeBlock block() {
+        if (this == FLUID_TANK_GAUGE) com.nstut.machinometry.api.TankAdapters.register(
+                ServerWorld.class, FluidTankTileEntity.class, this::sample);
         return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
                 this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
                 || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
@@ -183,4 +185,29 @@ public enum Gauge {
         }
     }
 
+
+    static {
+        com.nstut.machinometry.api.History.Metric.REVERSALS.register("machinometry_create",
+                "precision_tachometer");
+        com.nstut.machinometry.api.History.Metric.RESERVE.register("machinometry_create",
+                "stress_load_gauge");
+        com.nstut.machinometry.api.History.Metric.RISE.register("machinometry_create",
+                "kinetic_load_meter");
+        com.nstut.machinometry.api.History.Metric.TRIPS.register("machinometry_create",
+                "overstress_indicator");
+        com.nstut.machinometry.api.History.Metric.LOSS.register("machinometry_create",
+                "generator_output_meter", "network_activity_gauge", "boiler_level_gauge", "engine_efficiency_meter");
+        com.nstut.machinometry.api.History.Metric.IDLE.register("machinometry_create",
+                "belt_throughput_meter", "pump_flow_meter");
+        com.nstut.machinometry.api.History.Metric.STABLE.register("machinometry_create",
+                "press_cycle_gauge");
+        com.nstut.machinometry.api.History.Metric.VELOCITY.register("machinometry_create",
+                "boiler_water_gauge");
+        com.nstut.machinometry.api.History.Metric.PEAK.register("machinometry_create",
+                "boiler_heat_gauge");
+        com.nstut.machinometry.api.History.Metric.LOW.register("machinometry_create",
+                "factory_status_gauge");
+        com.nstut.machinometry.api.History.Metric.ACTIVE.register("machinometry_create",
+                "stock_link_indicator");
+    }
 }

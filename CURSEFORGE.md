@@ -20,11 +20,27 @@ Right-click the **Precision Tachometer** to open its settings. The screen shown 
 
 ![All 22 instrument faces on NeoForge 1.21.1 with Ponder example readings](https://raw.githubusercontent.com/UpperMoon0/Machinometry-Create/main/docs/gallery/faces.png)
 
-## Switching readings at the crafting grid
+## Reading Create tanks
 
-On 1.16.5 and newer, craft Machinometry’s **Tank Gauge** and place it alone in the crafting grid to make the **Fluid Tank Gauge** for Create. Craft it alone again to return to the base gauge. This replaces the brass and electron tube recipe for this instrument. The Create version reads an ordinary tank through its controller. Active boilers and creative tanks remain excluded.
+On 1.16.5 and newer, mount the base **Tank Gauge** on a Create tank. It reads the controller automatically. An active boiler or creative tank has no ordinary stored volume. Existing Fluid Tank Gauges still work. Craft a spare legacy gauge alone to recover the base gauge.
 
-Existing installations keep their readings and alarms. Conversions create a fresh item. Use an unconfigured spare if you want to preserve a setup.
+Requires **Machinometry 0.1.2** or newer. Use a **clock** to inspect recent samples. On the instruments below, use paper named `diagnostic` to pin the result on the face or `live` to restore the raw number. The needle and alarm keep using the live reading.
+
+| Recent measurement | Instrument |
+| --- | --- |
+| Direction reversals across nonzero samples | Precision Tachometer |
+| Smallest spare capacity, negative on overload | Stress Load Gauge |
+| Current value minus the sampled minimum | Kinetic Load Meter |
+| Observed transitions from zero to nonzero | Overstress Trip Relay |
+| Drop from the sampled peak | Kinetic Generator Output Meter, Network Activity Gauge, Boiler Level Gauge, Engine Efficiency Meter |
+| Consecutive ticks at zero | Belt Throughput Meter, Pump Delivery Meter |
+| Ticks unchanged | Press Cycle Gauge |
+| Net change per game second | Boiler Water Gauge |
+| Highest sampled value | Boiler Heat Gauge |
+| Lowest sampled value | Factory Status Gauge |
+| Consecutive ticks above or below zero | Stock Link Indicator |
+
+Only supported instruments appear on each version. Durations cover the current sample window. Forecasts assume the observed net rate continues.
 
 ## Using the instruments
 

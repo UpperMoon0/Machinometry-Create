@@ -20,6 +20,12 @@ Right-click the **Precision Tachometer** to open its settings. The screen shown 
 
 ![All 22 instrument faces on NeoForge 1.21.1 with Ponder example readings](https://raw.githubusercontent.com/UpperMoon0/Machinometry-Create/main/docs/gallery/faces.png)
 
+## Switching readings at the crafting grid
+
+On 1.16.5 and newer, craft Machinometry’s **Tank Gauge** and place it alone in the crafting grid to make the **Fluid Tank Gauge** for Create. Craft it alone again to return to the base gauge. This replaces the brass and electron tube recipe for this instrument. The Create version reads an ordinary tank through its controller. Active boilers and creative tanks remain excluded.
+
+Existing installations keep their readings and alarms. Conversions create a fresh item. Use an unconfigured spare if you want to preserve a setup.
+
 ## Using the instruments
 
 Upgrade a Create Speedometer to signal a speed threshold. Use a Stressometer to build an early warning dial, an overload relay or a gauge that remembers the lowest spare SU over the last ten seconds.

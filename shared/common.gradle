@@ -1,5 +1,5 @@
 group = 'com.nstut'
-version = '0.0.2'
+version = '0.0.3'
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(project.name.endsWith('1.21.1') ? 21 : 17)
     withSourcesJar()

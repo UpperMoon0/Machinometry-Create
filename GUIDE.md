@@ -92,7 +92,7 @@ Rates use complete server ticks and begin after a warm-up. Two dials on the same
 
 | Instrument | Place against | Reading |
 | --- | --- | --- |
-| Fluid Tank Gauge | Ordinary Create Fluid Tank | Stored volume against controller capacity. Active boilers and creative tanks have no ordinary stored-volume reading. |
+| Fluid Tank Gauge | Ordinary Create Fluid Tank | Craft a base Tank Gauge alone to convert it. Repeat to switch back. Stored volume against controller capacity. Active boilers and creative tanks have no ordinary stored-volume reading. |
 | Boiler Water Gauge | Boiler tank | Create’s own peak water supply statistic per tick, based on five-tick samples. It is not an instantaneous transfer count. |
 | Boiler Heat Gauge | Boiler tank | Supplied heat score, with passive heat shown as one bar. |
 | Boiler Level Gauge | Boiler tank | Lowest of supply, water and size levels. A passive boiler can show one bar with reduced efficiency. |

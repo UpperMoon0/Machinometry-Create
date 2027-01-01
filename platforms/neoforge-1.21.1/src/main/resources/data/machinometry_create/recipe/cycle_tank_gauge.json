@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "machinometry_create:fluid_tank_gauge"
+    }
+  ],
+  "result": {
+    "id": "machinometry:tank_gauge"
+  }
+}

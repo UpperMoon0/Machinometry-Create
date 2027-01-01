@@ -8,6 +8,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from mode_recipes import apply_cycles
 from mounts import MOUNTS, LEGACY, PIPES, SHAFTS, parts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +21,8 @@ def load(path):
 
 
 def recipe_key(name, recipe):
+    if 'ingredients' in recipe:
+        return ((recipe['ingredients'][0]['item'],),)
     ingredients = recipe['key']
     if name == 'precision_tachometer':
         assert ingredients['C']['item'] == 'create:speedometer'
@@ -261,7 +264,7 @@ def verify():
             dials = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
             assert len(dials) == (11 if old else 15) and dials <= names
             data = resources / ('assets' if old else 'data') / MOD
-            assert {f.stem for f in (data / 'recipes').glob('*.json')} == dials
+            assert {f.stem for f in (data / 'recipes').glob('*.json') if not f.stem.startswith('cycle_')} == dials
             keys = set()
             language = resources / 'assets' / MOD / 'lang'
             scopes = (set(line.split('=')[0] for line in (language / 'en_us.lang').read_text().splitlines())
@@ -295,7 +298,7 @@ def verify():
         assert {'create','machinometry'}.issubset(mods)
         folder = resources / 'data' / MOD
         unlock = load(folder / ('advancement' if modern else 'advancements') / 'recipes/instruments.json')
-        assert set(unlock['rewards']['recipes']) == {MOD + ':' + name for name in names}
+        assert set(unlock['rewards']['recipes']) == {MOD + ':' + name for name in names | {'cycle_tank_gauge'}}
         keys = set()
         for name in names:
             recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))
@@ -337,3 +340,5 @@ if __name__ == '__main__':
     verify()
     for artifact in sys.argv[1:]:
         verify_jar(artifact)
+
+apply_cycles()

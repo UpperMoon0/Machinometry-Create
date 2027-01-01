@@ -4,6 +4,7 @@ import json
 import re
 import struct
 from pathlib import Path
+from mode_recipes import apply_cycles
 from mounts import MOUNTS, PIPES, SHAFTS
 
 
@@ -357,7 +358,7 @@ lang['block.' + MOD + '.generator_output_meter'] = 'Kinetic Generator Output Met
 lang['block.' + MOD + '.stress_capacity_gauge'] = 'Ten-Second Reserve Gauge'
 lang['block.' + MOD + '.overstress_indicator'] = 'Overstress Trip Relay'
 legacy_root = ROOT / 'platforms/forge-1.16.5/src/main/resources'
-legacy_names = {p.stem for p in (legacy_root / 'data' / MOD / 'recipes').glob('*.json')}
+legacy_names = {p.stem for p in (legacy_root / 'data' / MOD / 'recipes').glob('*.json') if not p.stem.startswith('cycle_')}
 legacy_lang = {}
 for name, *_ in DIALS:
     title, first, second = LESSONS[name]
@@ -396,3 +397,5 @@ for path in (ROOT / 'platforms').iterdir():
         enum = next((path / 'src/main/java').rglob('Gauge.java'))
         legacy_ids = {name.lower() for name in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
     data(path / 'src/main/resources', path.name.startswith('neo'), legacy_ids)
+
+apply_cycles(write=True)

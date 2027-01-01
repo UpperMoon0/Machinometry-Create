@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="machinometry_create"
-version="0.0.2"
+version="0.0.3"
 displayName="Machinometry: Create"
 logoFile="assets/machinometry_create/logo.png"
 authors="NsTut"

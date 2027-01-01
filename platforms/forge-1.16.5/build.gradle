@@ -5,7 +5,7 @@ sourceSets.main.java.srcDir '../../shared/src/window/java'
 sourceSets.test.java.setSrcDirs(['../../shared/src/test/java'])
 sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 // This release predates boilers, powered shafts, packages and trains.
-def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json' }
+def catalogue = fileTree('src/main/resources/data/machinometry_create/recipes').matching { include '*.json'; exclude 'cycle_*.json' }
 def legacyAssets = fileTree('../../shared/src/main/resources')
 legacyAssets.include 'assets/machinometry_create/textures/**', 'assets/machinometry_create/logo.png'
 catalogue.each { recipe ->

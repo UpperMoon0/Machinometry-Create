@@ -6,7 +6,7 @@
   "icon": "assets/machinometry_create/logo.png",
   "description": "Industrial gauges for Create machinery, boilers and logistics.",
   "authors": ["NsTut"],
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "entrypoints": {
     "main": ["com.nstut.machinometry.create.MachinometryCreate"],
     "client": ["com.nstut.machinometry.create.Scenes::register"]

@@ -6,7 +6,7 @@ apply plugin:'net.minecraftforge.gradle'
 apply plugin:'java-library'
 apply plugin:'maven-publish'
 group = 'com.nstut'
-version = '0.0.1'
+version = '0.0.2'
 archivesBaseName = 'machinometry-create-forge-1.12.2'
 sourceCompatibility = targetCompatibility = '1.8'
 compileJava.options.incremental = false
@@ -137,3 +137,7 @@ tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
 jar { manifest { attributes 'FMLCorePlugin': 'com.nstut.machinometry.create.core.LoadingPlugin', 'FMLCorePluginContainsFMLMod': 'true' } }
 compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/HousingModels.java') }
 compileJava { source file('../../shared/src/main/java/com/nstut/machinometry/create/OffsetCheck.java') }
+
+tasks.withType(Jar) {
+    from('../../NOTICE')
+}

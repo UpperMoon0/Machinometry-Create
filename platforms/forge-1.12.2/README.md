@@ -1,6 +1,6 @@
 # Machinometry for Create Legacy
 
-This edition is for the unofficial [Create Legacy 0.2.0a](https://modrinth.com/mod/create-legacy/version/FLd6AfVl) on Minecraft 1.12.2. Use Forge 14.23.5.2864, Java 8 and Machinometry 0.1.0. Install [MelonLib 1.2](https://www.curseforge.com/minecraft/mc-mods/melonlib/files/6110523), [MysticalLib 1.13.0](https://www.curseforge.com/minecraft/mc-mods/mysticallib/files/3483816) and [ConnectedTexturesMod 1.0.2.31](https://www.curseforge.com/minecraft/mc-mods/ctm/files/2915363) with the client. Create Legacy requires MelonLib and MysticalLib on the server too. The newer snapshot series uses a different machine API.
+This edition is for the unofficial [Create Legacy 0.2.0a](https://modrinth.com/mod/create-legacy/version/FLd6AfVl) on Minecraft 1.12.2. Use Forge 14.23.5.2864, Java 8 and Machinometry 0.1.1. Install [MelonLib 1.2](https://www.curseforge.com/minecraft/mc-mods/melonlib/files/6110523), [MysticalLib 1.13.0](https://www.curseforge.com/minecraft/mc-mods/mysticallib/files/3483816) and [ConnectedTexturesMod 1.0.2.31](https://www.curseforge.com/minecraft/mc-mods/ctm/files/2915363) with the client. Create Legacy requires MelonLib and MysticalLib on the server too. The newer snapshot series uses a different machine API.
 
 ## Instruments
 

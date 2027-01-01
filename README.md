@@ -6,9 +6,23 @@ Fit a dial to a shaft, watch a boiler’s water supply, or count items crossing 
 
 [Machinometry](https://github.com/UpperMoon0/Machinometry) · [Measurement guide](GUIDE.md) · [Version information](COMPATIBILITY.md) · [Changelog](CHANGELOG.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
-![Six working gauges for shaft speed, ME cell occupancy, bytes, crafting CPUs, chemical volume and storage network activity](docs/workshop.png)
+## Press line
 
-*Create, Applied Energistics 2, Mekanism and Refined Storage instruments running together on NeoForge 1.21.1.*
+Mount the Precision Tachometer on the shaft feeding the Mechanical Press. The neighboring dial counts rotating members on that drive, so you can check how much of the line is turning.
+
+![Press line](docs/gallery/room.png)
+
+![Five rotating members and a shaft turning at 128 RPM](docs/gallery/detail.png)
+
+Right-click the **Precision Tachometer** to open its settings. The screen shown here uses [OpenUI MC](https://github.com/UpperMoon0/OpenUI-MC).
+
+![Precision Tachometer settings in OpenUI MC](docs/gallery/ui.png)
+
+### All 22 instrument faces
+
+*NeoForge 1.21.1. This gallery uses Ponder example readings. The workshop and settings above show live machines.*
+
+![All 22 instrument faces on NeoForge 1.21.1 with Ponder example readings](docs/gallery/faces.png)
 
 ## Installation
 
@@ -17,8 +31,6 @@ This add-on requires Machinometry and Create on both the server and every client
 **Pre-release** — The [compatibility table](COMPATIBILITY.md) identifies candidate combinations. None has completed gameplay acceptance yet.
 
 ## Upgrading a Create gauge
-
-![Six upward-facing kinetic instruments with individual surrounds and idle nameplates](docs/kinetics.png)
 
 A dial shows its name while it waits for a signal. For a face pointing up or down, the name turns toward you. Once the dial has a reading, the needle follows the fixed scale.
 
@@ -46,10 +58,12 @@ The link refreshes once per second. Two dashes mean the reading is unavailable. 
 
 An idle shaft reads zero. A disconnected or incompatible target has no reading. A newly connected throughput meter needs a full second of server ticks before reporting its first complete interval.
 
-The add-on is available under the [MIT license](LICENSE).
-
 ![Pump Delivery Meter mounted on a straight pipe in Ponder](docs/workshop-lesson.png)
 
 ## Computers
 
-Read these instruments from Lua with the optional [Machinometry computer interface](https://github.com/UpperMoon0/Machinometry/blob/feat/integration-api/docs/computers.md). The computer reads the same server sample as the dial.
+Read these instruments from Lua with the optional [Machinometry computer interface](https://github.com/UpperMoon0/Machinometry/blob/main/docs/computers.md). The computer reads the same server sample as the dial.
+
+## License
+
+[GNU General Public License v3.0 only](LICENSE) (GPL-3.0-only).

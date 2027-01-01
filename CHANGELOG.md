@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.0.1 — Unreleased
+## 0.0.2 — Unreleased
+
+- Require Machinometry 0.1.1 for the matching Minecraft version and loader.
+- Distribute this version under GPL-3.0-only.
+
+## 0.0.1
 
 - Added housing-specific collision shapes, measurement scope for computer readings and support for rotating alarm outputs when pasting with the Gauge Configurator.
 - Each instrument has its own Ponder lesson on supported versions. Create 6 Display Links can read all Machinometry gauges.

@@ -33,7 +33,7 @@ repositories {
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
 }
 dependencies {
-    implementation fg.deobf("com.nstut:machinometry-forge-1.12.2:${findProperty('machinometryVersion') ?: '0.1.0'}")
+    implementation fg.deobf("com.nstut:machinometry-forge-1.12.2:${findProperty('machinometryVersion') ?: '0.1.1'}")
     implementation fg.deobf('maven.modrinth:create-legacy:FLd6AfVl')
     implementation fg.deobf('curse.maven:melonlib-1027035:6110523')
     runtimeOnly fg.deobf('curse.maven:mysticallib-277064:3483816')

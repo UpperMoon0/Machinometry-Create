@@ -2,7 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
-Use the base Tank Gauge on Create tanks. Keep existing installations working. Requires Machinometry 0.1.2. Added clock diagnostics and optional diagnostic labels.
+Use the base Tank Gauge on Create tanks. Keep existing installations working. Requires Machinometry 0.1.2. Inspect recent history and choose a live or diagnostic display in Readings.
 
 ## 0.0.2
 

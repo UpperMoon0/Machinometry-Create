@@ -24,7 +24,7 @@ Right-click the **Precision Tachometer** to open its settings. The screen shown 
 
 On 1.16.5 and newer, mount the base **Tank Gauge** on a Create tank. It reads the controller automatically. An active boiler or creative tank has no ordinary stored volume. Existing Fluid Tank Gauges still work. Craft a spare legacy gauge alone to recover the base gauge.
 
-Requires **Machinometry 0.1.2** or newer. Use a **clock** to inspect recent samples. On the instruments below, use paper named `diagnostic` to pin the result on the face or `live` to restore the raw number. The needle and alarm keep using the live reading.
+Requires **Machinometry 0.1.2** or newer. Open **Readings** in the gauge settings to inspect recent samples. Under **Display**, choose **Diagnostic** or **Live value**, then press **Apply reading**. The Gauge Configurator copies the measurement, display and active alarm to compatible gauges. The needle and alarm keep using the live reading.
 
 | Recent measurement | Instrument |
 | --- | --- |

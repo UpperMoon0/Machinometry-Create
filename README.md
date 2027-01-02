@@ -1,6 +1,6 @@
-<img src="shared/src/main/resources/assets/machinometry_create/logo.png" alt="Machinometry Create gauge" width="96" align="right">
-
 # Machinometry: Create
+
+<img src="shared/src/main/resources/assets/machinometry_create/logo.png" alt="Machinometry Create gauge" width="96" align="right">
 
 Fit a dial to a shaft, watch a boiler’s water supply, or count items crossing a belt. Each meter has its own recipe and physical housing. The instruments attach beside the machine and leave its kinetic connections intact.
 

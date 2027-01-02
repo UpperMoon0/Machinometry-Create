@@ -2,6 +2,8 @@
 
 Give each production line its own instruments. Read exact signed RPM with Engineer’s Goggles, compare stress demand with available SU, watch boiler water and heat, and track packages leaving the packager. Fit a throughput meter beside a belt to see how many items cross that segment each second.
 
+**Mod compatibility** — Install [Machinometry 0.1.2](https://github.com/UpperMoon0/Machinometry/releases/tag/v0.1.2), Create (Create Legacy on 1.12.2) and this add-on for the same Minecraft version and loader. With Create 6, send any Machinometry reading to a Display Board using a Display Link. [Check versions](https://github.com/UpperMoon0/Machinometry-Create/blob/main/COMPATIBILITY.md) · [HUD, computer and display options](https://github.com/UpperMoon0/Machinometry/blob/main/docs/compatibility.md)
+
 [![Watch the Machinometry trailer on YouTube](https://i.ytimg.com/vi/eMo6mSLYGQw/maxresdefault.jpg)](https://www.youtube.com/watch?v=eMo6mSLYGQw)
 
 [Watch the Machinometry trailer on YouTube](https://www.youtube.com/watch?v=eMo6mSLYGQw)

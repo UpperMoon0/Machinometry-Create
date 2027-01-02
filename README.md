@@ -4,7 +4,9 @@
 
 Fit a dial to a shaft, watch a boiler’s water supply, or count items crossing a belt. Each meter has its own recipe and physical housing. The instruments attach beside the machine and leave its kinetic connections intact.
 
-[Machinometry](https://github.com/UpperMoon0/Machinometry) · [Measurement guide](GUIDE.md) · [Version information](COMPATIBILITY.md) · [Changelog](CHANGELOG.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+**Mod compatibility** — Install [Machinometry 0.1.2](https://github.com/UpperMoon0/Machinometry/releases/tag/v0.1.2), Create (Create Legacy on 1.12.2) and this add-on for the same Minecraft version and loader. With Create 6, send any Machinometry reading to a Display Board using a Display Link. [Check versions](COMPATIBILITY.md) · [HUD, computer and display options](https://github.com/UpperMoon0/Machinometry/blob/main/docs/compatibility.md)
+
+[Machinometry](https://github.com/UpperMoon0/Machinometry) · [Measurement guide](GUIDE.md) · [Changelog](CHANGELOG.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
 
 ## Press line
 

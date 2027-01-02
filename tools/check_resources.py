@@ -8,6 +8,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from mode_recipes import apply_modes
 from mounts import MOUNTS, LEGACY, PIPES, SHAFTS, parts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +21,8 @@ def load(path):
 
 
 def recipe_key(name, recipe):
+    if 'ingredients' in recipe:
+        return ((recipe['ingredients'][0]['item'],),)
     ingredients = recipe['key']
     if name == 'precision_tachometer':
         assert ingredients['C']['item'] == 'create:speedometer'
@@ -230,7 +233,10 @@ def verify():
         lesson_ids = {item.lower() for item in re.findall(r'^    ([A-Z_]+)\(', gauges, re.MULTILINE)}
         assert len(registered) == len(lesson_ids)
         assert {item.lower() for item in registered} == set(scenes) == lesson_ids
-        assert 'helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path,' in registration
+        assert 'helper.addStoryBoard(item, gauge.path,' in registration
+        assert 'scene(helper, gauge, initial, next, scale, helper.asLocation(gauge.path))' in registration
+        assert ('ResourceLocation.tryParse("machinometry:tank_gauge")' if modern
+                else 'ResourceLocation("machinometry", "tank_gauge")') in registration
         assert 'COMPASS' not in registration
         assert 'probe.setPonderReading(example)' in registration
         for gauge, value in re.findall(r'scene\(helper, Gauge\.([A-Z_]+), [^,]+, (-?\d+)', registration):
@@ -270,7 +276,7 @@ def verify():
                 assert ('tile.' if old else 'block.') + MOD + '.' + dial + '.scope' in scopes
                 assert all(f'tooltip.{MOD}.{dial}.{field}' in scopes for field in ('mount', 'scope'))
                 recipe = load(data / f'recipes/{dial}.json')
-                assert recipe['result']['item'] == f'{MOD}:{dial}'
+                assert recipe['type'].endswith(('shaped', 'shapeless'))
                 keys.add(json.dumps(recipe['key'], sort_keys=True) if old else recipe_key(dial, recipe))
                 if old:
                     definition = load(data / f'blockstates/{dial}.json')
@@ -299,7 +305,7 @@ def verify():
         keys = set()
         for name in names:
             recipe = load(folder / ('recipe' if modern else 'recipes') / (name + '.json'))
-            assert recipe['result']['id' if modern else 'item'] == f'{MOD}:{name}'
+            assert recipe['type'].endswith(('shaped', 'shapeless'))
             signature = recipe_key(name, recipe)
             assert signature not in keys, name
             keys.add(signature)
@@ -337,3 +343,5 @@ if __name__ == '__main__':
     verify()
     for artifact in sys.argv[1:]:
         verify_jar(artifact)
+
+apply_modes()

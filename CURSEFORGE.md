@@ -20,6 +20,28 @@ Right-click the **Precision Tachometer** to open its settings. The screen shown 
 
 ![All 22 instrument faces on NeoForge 1.21.1 with Ponder example readings](https://raw.githubusercontent.com/UpperMoon0/Machinometry-Create/main/docs/gallery/faces.png)
 
+## Reading Create tanks
+
+On 1.16.5 and newer, mount the base **Tank Gauge** on a Create tank. It reads the controller automatically. An active boiler or creative tank has no ordinary stored volume. Existing Fluid Tank Gauges still work. Craft a spare legacy gauge alone to recover the base gauge.
+
+Requires **Machinometry 0.1.2** or newer. Open **Readings** in the gauge settings to inspect recent samples. Under **Display**, choose **Diagnostic** or **Live value**, then press **Apply reading**. The Gauge Configurator copies the measurement, display and active alarm to compatible gauges. The needle and alarm keep using the live reading.
+
+| Recent measurement | Instrument |
+| --- | --- |
+| Direction reversals across nonzero samples | Precision Tachometer |
+| Smallest spare capacity, negative on overload | Stress Load Gauge |
+| Current value minus the sampled minimum | Kinetic Load Meter |
+| Observed transitions from zero to nonzero | Overstress Trip Relay |
+| Drop from the sampled peak | Kinetic Generator Output Meter, Network Activity Gauge, Boiler Level Gauge, Engine Efficiency Meter |
+| Consecutive ticks at zero | Belt Throughput Meter, Pump Delivery Meter |
+| Ticks unchanged | Press Cycle Gauge |
+| Net change per game second | Boiler Water Gauge |
+| Highest sampled value | Boiler Heat Gauge |
+| Lowest sampled value | Factory Status Gauge |
+| Consecutive ticks above or below zero | Stock Link Indicator |
+
+Only supported instruments appear on each version. Durations cover the current sample window. Forecasts assume the observed net rate continues.
+
 ## Using the instruments
 
 Upgrade a Create Speedometer to signal a speed threshold. Use a Stressometer to build an early warning dial, an overload relay or a gauge that remembers the lowest spare SU over the last ten seconds.

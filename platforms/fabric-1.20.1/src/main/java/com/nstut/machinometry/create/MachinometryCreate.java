@@ -22,7 +22,7 @@ public final class MachinometryCreate implements ModInitializer {
             var id = new ResourceLocation(Gauge.ID, gauge.path);
             var block = Registry.register(BuiltInRegistries.BLOCK, id, gauge.block());
             var item = Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
-            ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.REDSTONE_BLOCKS)
+            if (!((com.nstut.machinometry.api.ProbeBlock) block).instrument().id().equals("machinometry_create:fluid_tank_gauge")) ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.REDSTONE_BLOCKS)
                     .register(entries -> entries.accept(item));
         }
     }

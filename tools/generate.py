@@ -4,6 +4,7 @@ import json
 import re
 import struct
 from pathlib import Path
+from mode_recipes import apply_modes
 from mounts import MOUNTS, PIPES, SHAFTS
 
 
@@ -396,3 +397,5 @@ for path in (ROOT / 'platforms').iterdir():
         enum = next((path / 'src/main/java').rglob('Gauge.java'))
         legacy_ids = {name.lower() for name in re.findall(r'^    ([A-Z_]+)\(', enum.read_text(), re.MULTILINE)}
     data(path / 'src/main/resources', path.name.startswith('neo'), legacy_ids)
+
+apply_modes(write=True)

@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.0.2 — Unreleased
+## 0.0.3 — Unreleased
+
+Use the base Tank Gauge on Create tanks. Keep existing installations working. Requires Machinometry 0.1.2. Inspect recent history and choose a live or diagnostic display in Readings.
+
+## 0.0.2
 
 - Require Machinometry 0.1.1 for the matching Minecraft version and loader.
 - Distribute this version under GPL-3.0-only.

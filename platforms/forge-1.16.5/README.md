@@ -1,6 +1,6 @@
 # Machinometry for Create 0.3.2g
 
-Install Forge 36.2.42 for Minecraft 1.16.5, Machinometry 0.1.1, [Create 0.3.2g](https://www.curseforge.com/minecraft/mc-mods/create/files/3536025) and [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459). Flywheel labels all compatible 1.16 builds beta. This port uses the final 1.16 build. No later Create features are required.
+Install Forge 36.2.42 for Minecraft 1.16.5, Machinometry 0.1.2, [Create 0.3.2g](https://www.curseforge.com/minecraft/mc-mods/create/files/3536025) and [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459). Flywheel labels all compatible 1.16 builds beta. This port uses the final 1.16 build. No later Create features are required.
 
 ## The fifteen dials
 

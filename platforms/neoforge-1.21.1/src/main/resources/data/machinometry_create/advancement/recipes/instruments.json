@@ -1,1 +1,46 @@
-{"parent":"minecraft:recipes/root","criteria":{"electronics":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"create:electron_tube"}]}}},"requirements":[["electronics"]],"rewards":{"recipes":["machinometry_create:precision_tachometer","machinometry_create:stress_load_gauge","machinometry_create:stress_capacity_gauge","machinometry_create:kinetic_load_meter","machinometry_create:overstress_indicator","machinometry_create:generator_output_meter","machinometry_create:network_activity_gauge","machinometry_create:belt_throughput_meter","machinometry_create:press_cycle_gauge","machinometry_create:mechanical_processing_meter","machinometry_create:pump_pressure_gauge","machinometry_create:fluid_tank_gauge","machinometry_create:boiler_water_gauge","machinometry_create:boiler_heat_gauge","machinometry_create:boiler_level_gauge","machinometry_create:engine_efficiency_meter","machinometry_create:factory_status_gauge","machinometry_create:stock_link_indicator","machinometry_create:package_logistics_meter","machinometry_create:railway_cargo_meter","machinometry_create:machine_uptime_meter","machinometry_create:pump_flow_meter"]}}
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "electronics": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create:electron_tube"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "electronics"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "machinometry_create:precision_tachometer",
+      "machinometry_create:stress_load_gauge",
+      "machinometry_create:stress_capacity_gauge",
+      "machinometry_create:kinetic_load_meter",
+      "machinometry_create:overstress_indicator",
+      "machinometry_create:generator_output_meter",
+      "machinometry_create:network_activity_gauge",
+      "machinometry_create:belt_throughput_meter",
+      "machinometry_create:press_cycle_gauge",
+      "machinometry_create:mechanical_processing_meter",
+      "machinometry_create:pump_pressure_gauge",
+      "machinometry_create:fluid_tank_gauge",
+      "machinometry_create:boiler_water_gauge",
+      "machinometry_create:boiler_heat_gauge",
+      "machinometry_create:boiler_level_gauge",
+      "machinometry_create:engine_efficiency_meter",
+      "machinometry_create:factory_status_gauge",
+      "machinometry_create:stock_link_indicator",
+      "machinometry_create:package_logistics_meter",
+      "machinometry_create:railway_cargo_meter",
+      "machinometry_create:machine_uptime_meter",
+      "machinometry_create:pump_flow_meter"
+    ]
+  }
+}

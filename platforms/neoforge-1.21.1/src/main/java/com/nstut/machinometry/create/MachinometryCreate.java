@@ -29,7 +29,9 @@ public final class MachinometryCreate {
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS)
-                items.getEntries().forEach(item -> event.accept(item.get()));
+                items.getEntries().forEach(item -> {
+                    if (!((com.nstut.machinometry.api.ProbeBlock) ((net.minecraft.world.item.BlockItem) item.get()).getBlock()).instrument().id().equals("machinometry_create:fluid_tank_gauge")) event.accept(item.get());
+                });
         });
         if (FMLEnvironment.dist == Dist.CLIENT)
             bus.addListener((FMLClientSetupEvent event) -> Scenes.register());

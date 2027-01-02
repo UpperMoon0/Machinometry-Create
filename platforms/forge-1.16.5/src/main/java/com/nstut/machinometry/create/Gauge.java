@@ -83,6 +83,8 @@ public enum Gauge {
     }
 
     ProbeBlock block() {
+        if (this == FLUID_TANK_GAUGE) com.nstut.machinometry.api.TankAdapters.register(
+                ServerWorld.class, FluidTankTileEntity.class, this::accepts, this::sample);
         return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
                 this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
                 || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
@@ -104,9 +106,18 @@ public enum Gauge {
                 return target instanceof MechanicalPressTileEntity || target instanceof MechanicalMixerTileEntity
                         || target instanceof MillstoneTileEntity;
             case RAILWAY_CARGO_METER: return target instanceof PortableItemInterfaceTileEntity;
-            case FLUID_TANK_GAUGE: return target instanceof FluidTankTileEntity && !(target instanceof CreativeFluidTankTileEntity);
+            case FLUID_TANK_GAUGE: return ordinaryTank(level, target) != null;
             default: return target instanceof KineticTileEntity || target instanceof FurnaceEngineTileEntity;
         }
+    }
+
+    private static FluidTankTileEntity ordinaryTank(ServerWorld level, TileEntity target) {
+        if (!(target instanceof FluidTankTileEntity) || target instanceof CreativeFluidTankTileEntity) return null;
+        FluidTankTileEntity tank = (FluidTankTileEntity) target;
+        if (tank.getController() == null || !level.hasChunkAt(tank.getController())) return null;
+        FluidTankTileEntity root = tank.getControllerTE();
+        return root == null || root.isRemoved() || !root.isController()
+                || root instanceof CreativeFluidTankTileEntity ? null : root;
     }
 
     Reading sample(ServerWorld level, TileEntity target) {
@@ -116,12 +127,8 @@ public enum Gauge {
         if (this == RAILWAY_CARGO_METER)
             return target instanceof PortableItemInterfaceTileEntity ? Observations.rate(target, 0) : unavailable();
         if (this == FLUID_TANK_GAUGE) {
-            if (!(target instanceof FluidTankTileEntity)) return unavailable();
-            FluidTankTileEntity tank = (FluidTankTileEntity) target;
-            if (tank.getController() == null || !level.hasChunkAt(tank.getController())) return unavailable();
-            FluidTankTileEntity root = tank.getControllerTE();
-            if (root == null || root.isRemoved() || !root.isController() ||
-                    root instanceof CreativeFluidTankTileEntity) return unavailable();
+            FluidTankTileEntity root = ordinaryTank(level, target);
+            if (root == null) return unavailable();
             return Reading.of(root.getTankInventory().getFluidAmount(), root.getTankInventory().getCapacity());
         }
         if (target instanceof FurnaceEngineTileEntity) {
@@ -183,4 +190,29 @@ public enum Gauge {
         }
     }
 
+
+    static {
+        com.nstut.machinometry.api.History.Metric.REVERSALS.register("machinometry_create",
+                "precision_tachometer");
+        com.nstut.machinometry.api.History.Metric.RESERVE.register("machinometry_create",
+                "stress_load_gauge");
+        com.nstut.machinometry.api.History.Metric.RISE.register("machinometry_create",
+                "kinetic_load_meter");
+        com.nstut.machinometry.api.History.Metric.TRIPS.register("machinometry_create",
+                "overstress_indicator");
+        com.nstut.machinometry.api.History.Metric.LOSS.register("machinometry_create",
+                "generator_output_meter", "network_activity_gauge", "boiler_level_gauge", "engine_efficiency_meter");
+        com.nstut.machinometry.api.History.Metric.IDLE.register("machinometry_create",
+                "belt_throughput_meter", "pump_flow_meter");
+        com.nstut.machinometry.api.History.Metric.STABLE.register("machinometry_create",
+                "press_cycle_gauge");
+        com.nstut.machinometry.api.History.Metric.VELOCITY.register("machinometry_create",
+                "boiler_water_gauge");
+        com.nstut.machinometry.api.History.Metric.PEAK.register("machinometry_create",
+                "boiler_heat_gauge");
+        com.nstut.machinometry.api.History.Metric.LOW.register("machinometry_create",
+                "factory_status_gauge");
+        com.nstut.machinometry.api.History.Metric.ACTIVE.register("machinometry_create",
+                "stock_link_indicator");
+    }
 }

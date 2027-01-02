@@ -24,6 +24,28 @@ Right-click the **Precision Tachometer** to open its settings. The screen shown 
 
 ![All 22 instrument faces on NeoForge 1.21.1 with Ponder example readings](docs/gallery/faces.png)
 
+## Reading Create tanks
+
+On 1.16.5 and newer, mount the base **Tank Gauge** on a Create tank. It reads the controller automatically. An active boiler or creative tank has no ordinary stored volume. Existing Fluid Tank Gauges still work. Craft a spare legacy gauge alone to recover the base gauge.
+
+Requires **Machinometry 0.1.2** or newer. Open **Readings** in the gauge settings to inspect recent samples. Under **Display**, choose **Diagnostic** or **Live value**, then press **Apply reading**. The Gauge Configurator copies the measurement, display and active alarm to compatible gauges. The needle and alarm keep using the live reading.
+
+| Recent measurement | Instrument |
+| --- | --- |
+| Direction reversals across nonzero samples | Precision Tachometer |
+| Smallest spare capacity, negative on overload | Stress Load Gauge |
+| Current value minus the sampled minimum | Kinetic Load Meter |
+| Observed transitions from zero to nonzero | Overstress Trip Relay |
+| Drop from the sampled peak | Kinetic Generator Output Meter, Network Activity Gauge, Boiler Level Gauge, Engine Efficiency Meter |
+| Consecutive ticks at zero | Belt Throughput Meter, Pump Delivery Meter |
+| Ticks unchanged | Press Cycle Gauge |
+| Net change per game second | Boiler Water Gauge |
+| Highest sampled value | Boiler Heat Gauge |
+| Lowest sampled value | Factory Status Gauge |
+| Consecutive ticks above or below zero | Stock Link Indicator |
+
+Only supported instruments appear on each version. Durations cover the current sample window. Forecasts assume the observed net rate continues.
+
 ## Installation
 
 This add-on requires Machinometry and Create on both the server and every client. Choose all three files for the same loader and Minecraft version. Fabric also requires Fabric API and the Fabric port of Create. On Forge 1.16.5, install [Flywheel 0.2.5](https://www.curseforge.com/minecraft/mc-mods/flywheel/files/3535459) alongside Create 0.3.2g. The [fifteen legacy instruments](platforms/forge-1.16.5/README.md) cover kinetics, belts, presses, mixers, millstones, tanks, pumps and contraption cargo. Boiler and logistics instruments require Create 6. For Forge 1.12.2 use the unofficial [Create Legacy edition](platforms/forge-1.12.2/README.md), with eleven instruments for kinetic networks, belts, presses and millstones. No other Machinometry add-on is required.
@@ -40,7 +62,7 @@ There are three Stressometer upgrades. Use the **Stress Load Gauge** for an earl
 
 ## Reading a machine
 
-1. On 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
+1. For standard recipes on 1.16.5 and newer, place glass panes on either side of the core and an electron tube below. Most recipes use a brass sheet above the core. The reserve gauge and trip relay use a clock or redstone torch between two brass sheets instead. On Create 6, pick up an electron tube to unlock the recipes.
 2. Face the dial outward. On a shaft or straight pipe, attach it to the side and keep both ends open. On a belt, choose the exact segment you want to measure.
 3. Wear Engineer’s Goggles to see the current value and what it covers. The Pump Delivery Meter combines deliveries to every outlet served by its intake. The Belt Throughput Meter counts only items crossing its segment. Right-click the dial to open settings and choose an alarm threshold. A comparator reports the dial position.
 4. On 1.16.5 and newer, hover over a dial and hold the Ponder key to see where it fits on the machine.

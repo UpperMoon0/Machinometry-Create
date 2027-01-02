@@ -67,7 +67,14 @@ public final class Scenes {
 
     private static void scene(PonderRegistrationHelper helper, Gauge gauge,
                               int initial, int next, int scale) {
-        helper.addStoryBoard(helper.asLocation(gauge.path), gauge.path, (scene, util) -> {
+        scene(helper, gauge, initial, next, scale, helper.asLocation(gauge.path));
+        if (gauge == Gauge.FLUID_TANK_GAUGE)
+            scene(helper, gauge, initial, next, scale, new net.minecraft.util.ResourceLocation("machinometry", "tank_gauge"));
+    }
+
+    private static void scene(PonderRegistrationHelper helper, Gauge gauge,
+                              int initial, int next, int scale, net.minecraft.util.ResourceLocation item) {
+        helper.addStoryBoard(item, gauge.path, (scene, util) -> {
             String key = Gauge.ID + ".ponder." + gauge.path + ".";
             Reading start = Reading.of(initial, scale);
             Reading end = Reading.of(next, scale);

@@ -99,7 +99,7 @@ public enum Gauge {
 
     ProbeBlock block() {
         if (this == FLUID_TANK_GAUGE) com.nstut.machinometry.api.TankAdapters.register(
-                ServerLevel.class, FluidTankBlockEntity.class, this::sample);
+                ServerLevel.class, FluidTankBlockEntity.class, this::ordinaryTank, this::sample);
         return GaugeMount.create(this, (level, pos, side) -> sample(level, level.getBlockEntity(pos)),
                 this == MACHINE_UPTIME_METER || this == STRESS_CAPACITY_GAUGE
                 || this == PRESS_CYCLE_GAUGE || this == OVERSTRESS_INDICATOR ? 1 : 10);
@@ -214,7 +214,15 @@ public enum Gauge {
         };
     }
 
+    private boolean ordinaryTank(ServerLevel level, FluidTankBlockEntity part) {
+        if (part.isRemoved() || part.getController() == null || !level.hasChunkAt(part.getController())) return false;
+        var root = part.getControllerBE();
+        return root != null && root.isController() && !root.isRemoved()
+                && !(root instanceof CreativeFluidTankBlockEntity) && !root.boiler.isActive();
+    }
+
     private Reading tank(ServerLevel level, FluidTankBlockEntity part) {
+        if (part.getController() == null) return unavailable();
         if (!level.hasChunkAt(part.getController())) return unavailable();
         var controller = part.getControllerBE();
         if (controller == null || controller.isRemoved() || !controller.isController()

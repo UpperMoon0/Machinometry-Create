@@ -11,9 +11,9 @@ abstract class Goggles implements IHaveGoggleInformation {
     @Override
     public boolean addToGoggleTooltip(List<ITextComponent> tooltip, boolean sneaking) {
         ProbeBlockEntity probe = (ProbeBlockEntity) (Object) this;
-        tooltip.add(probe.getBlockState().getBlock().getName());
+        tooltip.add(probe.activeProbe().getName());
         tooltip.add(probe.display());
-        String key = probe.getBlockState().getBlock().getDescriptionId();
+        String key = probe.activeProbe().getDescriptionId();
         if (key.startsWith("block.machinometry_create."))
             tooltip.add(new net.minecraft.util.text.TranslationTextComponent(key + ".scope"));
         return true;

@@ -292,10 +292,16 @@ public final class KineticGameTests {
             var water = new FluidStack(Fluids.WATER, contents.getCapacity() + 1);
             contents.fill(water, IFluidHandler.FluidAction.SIMULATE);
             var before = Gauge.FLUID_TANK_GAUGE.sample(level, tank);
+            helper.assertTrue(com.nstut.machinometry.api.TankAdapters.supports(level, tank, () -> false),
+                    "Base tank gauge rejected a normal Create tank");
+            helper.assertTrue(before.equals(com.nstut.machinometry.api.TankAdapters.read(level, tank)),
+                    "Base tank gauge disagreed before filling");
             helper.assertTrue(before.available() && before.value().signum() == 0, "Simulated fill changed gauge");
             int inserted = contents.fill(water, IFluidHandler.FluidAction.EXECUTE);
             int rejected = contents.fill(water, IFluidHandler.FluidAction.EXECUTE);
             var after = Gauge.FLUID_TANK_GAUGE.sample(level, tank);
+            helper.assertTrue(after.equals(com.nstut.machinometry.api.TankAdapters.read(level, tank)),
+                    "Base tank gauge disagreed after filling");
             helper.assertTrue(inserted == contents.getCapacity() && rejected == 0 &&
                     after.value().intValueExact() == inserted && after.capacity().intValueExact() == inserted,
                     "Committed amount differs from gauge");

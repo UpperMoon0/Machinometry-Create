@@ -52,6 +52,10 @@ final class GaugeMount extends ProbeBlock {
                 return new GaugeMount(gauge, provider, interval);
             default:
                 return new ProbeBlock(gauge.instrument, provider, interval) {
+                    @Override public boolean primaryMode() {
+                        return gauge != Gauge.FLUID_TANK_GAUGE && super.primaryMode();
+                    }
+
                     public boolean acceptsTarget(ServerLevel server, BlockPos target, Direction face) {
                         return gauge.accepts(server, server.getBlockEntity(target));
                     }

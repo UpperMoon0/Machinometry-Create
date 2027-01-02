@@ -2,6 +2,10 @@
 
 Give each production line its own instruments. Read exact signed RPM with Engineer’s Goggles, compare stress demand with available SU, watch boiler water and heat, and track packages leaving the packager. Fit a throughput meter beside a belt to see how many items cross that segment each second.
 
+[![Watch the Machinometry trailer on YouTube](https://i.ytimg.com/vi/eMo6mSLYGQw/maxresdefault.jpg)](https://www.youtube.com/watch?v=eMo6mSLYGQw)
+
+[Watch the Machinometry trailer on YouTube](https://www.youtube.com/watch?v=eMo6mSLYGQw)
+
 ## Press line
 
 Mount the Precision Tachometer on the shaft feeding the Mechanical Press. The neighboring dial counts rotating members on that drive, so you can check how much of the line is turning.
@@ -50,6 +54,11 @@ Use a comparator for analog output or set a warning threshold directly on the ga
 
 Requires **Machinometry** and **Create** on both sides. Install versions for the same Minecraft release and loader. For Fabric, use Create Fabric and Fabric API. On Forge 1.16.5, install Create 0.3.2g and Flywheel 0.2.5. That edition offers fifteen instruments for kinetics, belts, presses, mixers, millstones, tanks, pumps and contraption cargo. Steam and package monitoring require Create 6. The Forge 1.12.2 edition adds eleven instruments for kinetics, belts, presses and millstones to the unofficial Create Legacy 0.2.0a backport. It supports goggles. Ponder is available on 1.16.5 and newer.
 
-[Instrument guide](https://github.com/UpperMoon0/Machinometry-Create/blob/main/GUIDE.md) · [Compatibility](https://github.com/UpperMoon0/Machinometry-Create/blob/main/COMPATIBILITY.md) · [NsTut Discord](https://discord.gg/4vD9WuT2As)
+## Documentation and support
+
+- [Instrument guide](https://github.com/UpperMoon0/Machinometry-Create/blob/main/GUIDE.md)
+- [Compatibility](https://github.com/UpperMoon0/Machinometry-Create/blob/main/COMPATIBILITY.md)
+- [Join the Discord community](https://discord.gg/4vD9WuT2As)
+- [Report bugs on GitHub](https://github.com/UpperMoon0/Machinometry-Create/issues)
 
 [GNU General Public License v3.0 only](https://github.com/UpperMoon0/Machinometry-Create/blob/main/LICENSE)
